@@ -279,19 +279,13 @@ func addValueElement(op Op, _, value string, result *strings.Builder, maxChar in
 	}
 }
 
-func isSurrogate(str string) bool {
-	_, width := utf8.DecodeRuneInString(str)
-	return width > 1
-}
-
-func isIprivate(cp rune) bool {
-	return 0xE000 <= cp && cp <= 0xF8FF
-}
-
-func isUcschar(cp rune) bool {
-	return (0xA0 <= cp && cp <= 0xD7FF) ||
-		(0xF900 <= cp && cp <= 0xFDCF) ||
-		(0xFDF0 <= cp && cp <= 0xFFEF)
+func isReserved(c rune) bool {
+	switch c {
+	case ':', '/', '?', '#', '[', ']', '@', '!', '$', '&', '\'', '(', ')', '*', '+', ',', ';', '=':
+		return true
+	default:
+		return false
+	}
 }
 
 func addExpandedValue(prefix string, value string, result *strings.Builder, maxChar int, replaceReserved bool) {
@@ -300,51 +294,26 @@ func addExpandedValue(prefix string, value string, result *strings.Builder, maxC
 	if maxChar == -1 || maxChar > runeCount {
 		max = runeCount
 	}
-	reservedBuffer := &strings.Builder{}
-	toReserved := false
 
 	if max > 0 && prefix != "" {
 		result.WriteString(prefix)
 	}
 
 	charCount := 0
-	for _, character := range value {
+	for idx, character := range value {
 		if charCount >= max {
 			break
 		}
 		charCount++
 
-		if character == '%' && !replaceReserved {
-			reservedBuffer.Reset()
-			toReserved = true
-		}
-
 		toAppend := string(character)
-		if isSurrogate(toAppend) || replaceReserved || isUcschar(character) || isIprivate(character) {
+		if replaceReserved || !isReserved(character) {
 			toAppend = url.QueryEscape(toAppend)
 		}
 
-		if toReserved {
-			reservedBuffer.WriteString(toAppend)
-
-			if reservedBuffer.Len() == 3 {
-				encoded := true
-				reserved := reservedBuffer.String()
-				unescaped, err := url.QueryUnescape(reserved)
-				if err != nil {
-					encoded = (reserved == unescaped)
-				}
-
-				if encoded {
-					result.WriteString(reserved)
-				} else {
-					result.WriteString("%25")
-					// only if !replaceReserved
-					result.WriteString(reservedBuffer.String()[1:])
-				}
-				reservedBuffer.Reset()
-				toReserved = false
-			}
+		if character == '%' && !replaceReserved && charCount+2 <= max && isHexDigit(value[idx+1]) && isHexDigit(value[idx+2]) {
+			// the hex digits that follow are unreserved and get copied raw
+			result.WriteRune(character)
 		} else {
 			switch character {
 			case ' ':
@@ -355,11 +324,6 @@ func addExpandedValue(prefix string, value string, result *strings.Builder, maxC
 				result.WriteString(toAppend)
 			}
 		}
-	}
-
-	if toReserved {
-		result.WriteString("%25")
-		result.WriteString(reservedBuffer.String()[1:])
 	}
 }
 
