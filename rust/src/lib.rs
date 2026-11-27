@@ -308,15 +308,9 @@ fn add_value_element(op: Operator, _token: &str, value: &str, result: &mut Strin
     }
 }
 
-fn is_iprivate(cp: char) -> bool {
-    (0xE000..=0xF8FF).contains(&(cp as u32))
-}
-
-fn is_ucschar(cp: char) -> bool {
-    let code = cp as u32;
-    (0xA0..=0xD7FF).contains(&code)
-        || (0xF900..=0xFDCF).contains(&code)
-        || (0xFDF0..=0xFFEF).contains(&code)
+fn is_reserved(c: char) -> bool {
+    matches!(c, ':' | '/' | '?' | '#' | '[' | ']' | '@' | '!' | '$')
+        || matches!(c, '&' | '\'' | '(' | ')' | '*' | '+' | ',' | ';' | '=')
 }
 
 fn is_unreserved(c: char) -> bool {
@@ -362,45 +356,28 @@ fn add_expanded_value(
         usize::MAX
     };
 
-    let mut to_reserved = false;
-    let mut reserved_buffer = String::with_capacity(3);
     let mut to_append = String::with_capacity(12);
     let mut prefix_pending = prefix;
 
-    for character in value.chars().take(max) {
+    let mut rest = value.chars().take(max);
+    while let Some(character) = rest.next() {
         if let Some(p) = prefix_pending.take() {
             result.push_str(p);
         }
 
-        if character == '%' && !replace_reserved {
-            to_reserved = true;
-            reserved_buffer.clear();
-        }
-
         to_append.clear();
-        if replace_reserved || is_ucschar(character) || is_iprivate(character) {
+        if replace_reserved || !is_reserved(character) {
             url_encode_char(character, &mut to_append);
-        } else if !character.is_ascii() {
-            percent_encode_char(character, &mut to_append);
         } else {
             to_append.push(character);
         }
 
-        if to_reserved {
-            reserved_buffer.push_str(&to_append);
-
-            if reserved_buffer.len() == 3 {
-                let is_encoded = is_valid_percent_encoded(&reserved_buffer);
-
-                if is_encoded {
-                    result.push_str(&reserved_buffer);
-                } else {
-                    result.push_str("%25");
-                    result.push_str(&reserved_buffer[1..]);
-                }
-                to_reserved = false;
-                reserved_buffer.clear();
-            }
+        if character == '%'
+            && !replace_reserved
+            && rest.clone().take(2).filter(char::is_ascii_hexdigit).count() == 2
+        {
+            // the hex digits that follow are unreserved and get copied raw
+            result.push(character);
         } else if character == ' ' {
             result.push_str("%20");
         } else if character == '%' {
@@ -409,16 +386,6 @@ fn add_expanded_value(
             result.push_str(&to_append);
         }
     }
-
-    if to_reserved {
-        result.push_str("%25");
-        result.push_str(&reserved_buffer[1..]);
-    }
-}
-
-fn is_valid_percent_encoded(s: &str) -> bool {
-    let b = s.as_bytes();
-    b.len() == 3 && b[0] == b'%' && b[1].is_ascii_hexdigit() && b[2].is_ascii_hexdigit()
 }
 
 fn get_substitution_type(
