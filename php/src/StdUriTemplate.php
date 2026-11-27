@@ -3,7 +3,6 @@ namespace StdUriTemplate;
 
 use InvalidArgumentException;
 use TypeError;
-use Exception;
 
 class StdUriTemplate {
 
@@ -319,38 +318,33 @@ class StdUriTemplate {
     }
 
     /**
-     * @param string $cp
+     * @param string $c
+     * @return bool
      */
-    private static function isSurrogate(string $cp) {
-        if (empty($cp)) {
-            return true;
+    private static function isReserved(string $c): bool {
+        switch ($c) {
+            case ':':
+            case '/':
+            case '?':
+            case '#':
+            case '[':
+            case ']':
+            case '@':
+            case '!':
+            case '$':
+            case '&':
+            case "'":
+            case '(':
+            case ')':
+            case '*':
+            case '+':
+            case ',':
+            case ';':
+            case '=':
+                return true;
+            default:
+                return false;
         }
-        $codePoint = mb_ord($cp, 'UTF-8');
-        return ($codePoint >= 0xD800 && $codePoint <= 0xDFFF);
-    }
-    
-    /**
-     * @param string $cp
-     */
-    private static function isIprivate(string $cp) {
-        if (empty($cp)) {
-            return false;
-        }
-        $codePoint = mb_ord($cp, 'UTF-8');
-        return (0xE000 <= $codePoint && $codePoint <= 0xF8FF);
-    }
-    
-    /**
-     * @param string $cp
-     */
-    private static function isUcschar(string $cp) {
-        if (empty($cp)) {
-            return false;
-        }
-        $codePoint = mb_ord($cp, 'UTF-8');
-        return (0xA0 <= $codePoint && $codePoint <= 0xD7FF)
-            || (0xF900 <= $codePoint && $codePoint <= 0xFDCF)
-            || (0xFDF0 <= $codePoint && $codePoint <= 0xFFEF);
     }
 
     /**
@@ -365,7 +359,6 @@ class StdUriTemplate {
         $charLen = mb_strlen($stringValue, 'UTF-8');
         $max = ($maxChar !== -1) ? min($maxChar, $charLen) : $charLen;
         $result .= '';
-        $reservedBuffer = null;
 
         if ($max > 0 && $prefix !== null) {
             $result .= $prefix;
@@ -374,37 +367,14 @@ class StdUriTemplate {
         for ($i = 0; $i < $max; $i++) {
             $character = mb_substr($stringValue, $i, 1, 'UTF-8');
 
-            if ($character === '%' && !$replaceReserved) {
-                $reservedBuffer = '';
-            }
-
             $toAppend = $character;
-            $codePoint = mb_ord($character, 'UTF-8');
-            if ($codePoint !== false && $codePoint > 0x7F || self::isSurrogate($character) || $replaceReserved || self::isUcschar($character) || self::isIprivate($character)) {
-                $toAppend = urlencode($toAppend);
+            if ($replaceReserved || !self::isReserved($character)) {
+                $toAppend = rawurlencode($toAppend);
             }
 
-            if ($reservedBuffer !== null) {
-                $reservedBuffer .= $toAppend;
-
-                if (strlen($reservedBuffer) === 3) {
-                    $isEncoded = false;
-                    try {
-                        $decoded = urldecode($reservedBuffer);
-                        $isEncoded = ($decoded !== $reservedBuffer);
-                    } catch (Exception $e) {
-                        // ignore
-                    }
-
-                    if ($isEncoded) {
-                        $result .= $reservedBuffer;
-                    } else {
-                        $result .= "%25";
-                        // only if !$replaceReserved
-                        $result .= substr($reservedBuffer, 1);
-                    }
-                    $reservedBuffer = null;
-                }
+            // the hex digits that follow are unreserved and get copied raw
+            if ($character === '%' && !$replaceReserved && $i + 2 < $max && ctype_xdigit(mb_substr($stringValue, $i + 1, 2, 'UTF-8'))) {
+                $result .= '%';
             } else {
                 if ($character === ' ') {
                     $result .= "%20";
@@ -414,11 +384,6 @@ class StdUriTemplate {
                     $result .= $toAppend;
                 }
             }
-        }
-
-        if ($reservedBuffer !== null) {
-            $result .= "%25";
-            $result .= substr($reservedBuffer, 1);
         }
     }
 
