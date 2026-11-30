@@ -167,6 +167,8 @@ use StdUriTemplate\StdUriTemplate;
 StdUriTemplate::expand($template, $substitutions);
 ```
 
+An array whose keys are 0 to n-1 is a list: pass such a map as an object, e.g. `(object)['0' => 'a']`.
+
 ### Swift
 
 Install the package, adding to `Package.swift`:

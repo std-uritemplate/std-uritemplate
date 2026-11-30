@@ -13,7 +13,8 @@ $template_file = $argv[1];
 $data_file = $argv[2];
 
 try {
-    $data = json_decode(file_get_contents($data_file), true, 512, JSON_THROW_ON_ERROR);
+    // objects stay stdClass: an array cannot tell {"0": "a"} from ["a"]
+    $data = (array)json_decode(file_get_contents($data_file), false, 512, JSON_THROW_ON_ERROR);
 } catch (FileNotFoundException $e) {
     fwrite(STDERR, "File '$data_file' not found.\n");
     exit(1);

@@ -693,6 +693,25 @@
       ["{map}", ["1,a,2,b", "2,b,1,a"]]
     ]
   },
+  "Map keys and values: keys 0 to n-1 are still a map": {
+    "variables": {
+      "map": {
+        "0": "a",
+        "1": "b"
+      },
+      "one": {
+        "0": "x"
+      }
+    },
+    "testcases": [
+      ["{map}", ["0,a,1,b", "1,b,0,a"]],
+      ["{map*}", ["0=a,1=b", "1=b,0=a"]],
+      ["{?map*}", ["?0=a&1=b", "?1=b&0=a"]],
+      ["{?map}", ["?map=0,a,1,b", "?map=1,b,0,a"]],
+      ["{one*}", "0=x"],
+      ["{;one*}", ";0=x"]
+    ]
+  },
   "Map keys and values: mixed types": {
     "variables": {
       "map": {
