@@ -435,6 +435,9 @@ class StdUriTemplate {
      * @return bool
      */
     private static function isMap($value): bool {
+        if ($value instanceof \stdClass) {
+            return true;
+        }
         if (is_array($value)) {
             // https://stackoverflow.com/a/173479/7898052
             if (!function_exists('array_is_list')) {
@@ -481,7 +484,7 @@ class StdUriTemplate {
                     return false;
                 case 'LIST':
                 case 'MAP':
-                    return empty($value);
+                    return empty((array)$value);
                 default:
                     return true;
             }
@@ -516,7 +519,7 @@ class StdUriTemplate {
         } else if (is_string($value) || is_int($value) || is_float($value)) {
             return (string)$value;
         } else {
-            throw new InvalidArgumentException("Illegal class passed as substitution: $value");
+            throw new InvalidArgumentException("Illegal class passed as substitution: " . gettype($value));
         }
     }
 
@@ -558,7 +561,7 @@ class StdUriTemplate {
                 self::addListValue($operator, $token, $value, $result, $maxChar, $composite);
                 break;
             case 'MAP':
-                self::addMapValue($operator, $token, $value, $result, $maxChar, $composite);
+                self::addMapValue($operator, $token, (array)$value, $result, $maxChar, $composite);
                 break;
         }
 
