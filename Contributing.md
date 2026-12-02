@@ -36,12 +36,6 @@ The shared fixtures in `uritemplate-test` and `uritemplate-test-additional` are 
 Unit tests cover only what the fixtures cannot: native types, inputs that JSON cannot carry, and error types.
 Each implementation runs them with its ecosystem's standard test framework, as a development-only dependency, from `<lang>/unit.sh`; CI runs `./tests/unit.sh <lang>` after the shared tests.
 
-| Language | Framework | Tests | `unit.sh` runs |
-|---|---|---|---|
-| Go | `testing` with testify | `go/stduritemplate_test.go`, `go/v2/stduritemplate_test.go` | `go test ./...` in `go` and `go/v2` |
-
-When adding or changing a `<lang>/unit.sh`, update its row in this table in the same change.
-
 ## Advanced details
 
 ### Speed
