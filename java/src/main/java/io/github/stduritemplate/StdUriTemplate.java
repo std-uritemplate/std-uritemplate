@@ -1,7 +1,6 @@
 package io.github.stduritemplate;
 
 import java.io.UnsupportedEncodingException;
-import java.net.URLDecoder;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -304,14 +303,30 @@ public class StdUriTemplate {
         return (cp >= 0xD800 && cp <= 0xDFFF);
     }
 
-    private static boolean isIprivate(char cp) {
-        return (0xE000 <= cp && cp <= 0xF8FF);
-    }
-
-    private static boolean isUcschar(char cp) {
-        return (0xA0 <= cp && cp <= 0xD7FF)
-                || (0xF900 <= cp && cp <= 0xFDCF)
-                || (0xFDF0 <= cp && cp <= 0xFFEF);
+    private static boolean isReserved(char c) {
+        switch (c) {
+            case ':':
+            case '/':
+            case '?':
+            case '#':
+            case '[':
+            case ']':
+            case '@':
+            case '!':
+            case '$':
+            case '&':
+            case '\'':
+            case '(':
+            case ')':
+            case '*':
+            case '+':
+            case ',':
+            case ';':
+            case '=':
+                return true;
+            default:
+                return false;
+        }
     }
 
     private static void addExpandedValue(String prefix, Object value, StringBuilder result, int maxChar, boolean replaceReserved) {
@@ -319,8 +334,6 @@ public class StdUriTemplate {
         int cpCount = stringValue.codePointCount(0, stringValue.length());
         int max = (maxChar != -1) ? Math.min(maxChar, cpCount) : cpCount;
         result.ensureCapacity(max * 2); // hint to SB
-        boolean toReserved = false;
-        final StringBuilder reservedBuffer = new StringBuilder(3);
 
         if (max > 0 && prefix != null) {
             result.append(prefix);
@@ -331,60 +344,38 @@ public class StdUriTemplate {
             char character = stringValue.charAt(i);
             charCount++;
 
-            if (character == '%' && !replaceReserved) {
-                toReserved = true;
-                reservedBuffer.setLength(0);
-            }
-
             String toAppend = Character.toString(character);
             try {
                 if (isSurrogate(character)) {
                     StringBuilder sb = new StringBuilder();
                     sb.append(Character.toChars(stringValue.codePointAt(i++)));
                     toAppend = URLEncoder.encode(sb.toString(), StandardCharsets.UTF_8.name());
-                } else if (replaceReserved || isUcschar(character) || isIprivate(character)) {
+                } else if (replaceReserved || !isReserved(character)) {
                     toAppend = URLEncoder.encode(toAppend, StandardCharsets.UTF_8.name());
                 }
             } catch (UnsupportedEncodingException e) {
                 throw new RuntimeException(e);
             }
 
-            if (toReserved) {
-                reservedBuffer.append(toAppend);
-
-                if (reservedBuffer.length() == 3) {
-                    boolean isEncoded = false;
-                    try {
-                        URLDecoder.decode(reservedBuffer.toString(), StandardCharsets.UTF_8.name());
-                        isEncoded = true;
-                    } catch (Exception e) {
-                        // ignore
-                    }
-
-                    if (isEncoded) {
-                        result.append(reservedBuffer);
-                    } else {
-                        result.append("%25");
-                        // only if !replaceReserved
-                        result.append(reservedBuffer.substring(1));
-                    }
-                    toReserved = false;
-                    reservedBuffer.setLength(0);
-                }
+            if (character == '%' && !replaceReserved && charCount + 2 <= max
+                    && isHexDigit(stringValue.charAt(i + 1))
+                    && isHexDigit(stringValue.charAt(i + 2))) {
+                // the hex digits that follow are unreserved and get copied raw
+                result.append('%');
             } else {
+                // URLEncoder form-encodes: fix ' ', '*' and '~'
                 if (character == ' ') {
                     result.append("%20");
                 } else if (character == '%') {
                     result.append("%25");
+                } else if (character == '*' && replaceReserved) {
+                    result.append("%2A");
+                } else if (character == '~') {
+                    result.append(character);
                 } else {
                     result.append(toAppend);
                 }
             }
-        }
-
-        if (toReserved) {
-            result.append("%25");
-            result.append(reservedBuffer.substring(1));
         }
     }
 

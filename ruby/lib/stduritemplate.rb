@@ -212,24 +212,18 @@ module StdUriTemplate
     end
   end
 
-  def self.is_surrogate(cp)
-    cp.bytes.length > 1
-  end
-  
-  def self.is_iprivate(cp)
-    (0xE000..0xF8FF).include?(cp.ord)
-  end
-  
-  def self.is_ucschar(cp)
-    (0xA0..0xD7FF).include?(cp.ord) ||
-      (0xF900..0xFDCF).include?(cp.ord) ||
-      (0xFDF0..0xFFEF).include?(cp.ord)
+  def self.reserved?(c)
+    case c
+    when ':', '/', '?', '#', '[', ']', '@', '!', '$', '&', "'", '(', ')', '*', '+', ',', ';', '='
+      true
+    else
+      false
+    end
   end
 
   def self.add_expanded_value(prefix, value, result, max_char, replace_reserved)
     string_value = convert_native_types(value)
     max = (max_char != -1) ? [max_char, string_value.length].min : string_value.length
-    reserved_buffer = nil
 
     if (max > 0 && !prefix.nil?)
       result << prefix
@@ -238,49 +232,27 @@ module StdUriTemplate
     max.times do |i|
       character = string_value[i]
 
-      if character == '%' && !replace_reserved
-        reserved_buffer = ''
-      end
-
       to_append = character
-      if is_surrogate(character) || replace_reserved || is_ucschar(character) || is_iprivate(character)
+      if replace_reserved || !reserved?(character)
         to_append = URI.encode_www_form_component(character)
       end
 
-      if reserved_buffer
-        reserved_buffer << to_append
-
-        if reserved_buffer.length == 3
-          is_encoded = false
-          begin
-            encoded = URI.decode_www_form_component(reserved_buffer)
-            is_encoded = !(encoded == reserved_buffer)
-          rescue StandardError
-          end
-
-          if is_encoded
-            result << reserved_buffer
-          else
-            result << "%25"
-            result << reserved_buffer[1..-1] unless replace_reserved
-          end
-
-          reserved_buffer = nil
-        end
+      # the hex digits that follow are unreserved and get copied raw
+      if character == '%' && !replace_reserved && i + 2 < max && hex_digit?(string_value[i + 1]) && hex_digit?(string_value[i + 2])
+        result << '%'
       else
         if character == ' '
           result << "%20"
         elsif character == '%'
           result << "%25"
+        elsif character == '*' && replace_reserved
+          result << "%2A"
+        elsif character == '~'
+          result << '~'
         else
           result << to_append
         end
       end
-    end
-
-    if reserved_buffer
-      result << "%25"
-      result << reserved_buffer[1..-1]
     end
   end
 

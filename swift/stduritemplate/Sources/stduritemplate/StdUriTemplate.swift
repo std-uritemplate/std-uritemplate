@@ -213,23 +213,13 @@ public class StdUriTemplate {
       return upperAlpha.union(lowerAlpha).union(digits).union(unreservedSymbols)
     }()
 
-    private static func isSurrogate(_ cp: Character) -> Bool {
-        let utf16CodeUnit = cp.utf16.first!
-        return 0xD800 <= utf16CodeUnit && utf16CodeUnit <= 0xDBFF
-    }
-
-    private static func isIprivate(_ cp: Character) -> Bool {
-        return 0xE000 <= cp.utf16.first! && cp.utf16.first! <= 0xF8FF
-    }
-
-    private static func isUcschar(_ cp: Character) -> Bool {
-        guard let codePoint = cp.unicodeScalars.first?.value else {
-            return false
+    private static func isReserved(_ c: Unicode.Scalar) -> Bool {
+        switch c {
+            case ":", "/", "?", "#", "[", "]", "@", "!", "$", "&", "'", "(", ")", "*", "+", ",", ";", "=":
+                return true
+            default:
+                return false
         }
-
-        return (0xA0 <= codePoint && codePoint <= 0xD7FF) ||
-            (0xF900 <= codePoint && codePoint <= 0xFDCF) ||
-            (0xFDF0 <= codePoint && codePoint <= 0xFFEF)
     }
     
     private static func addExpandedValue(_ prefixStr: String, _ value: Any, _ result: inout String, _ maxChar: Int, replaceReserved: Bool) {
@@ -237,7 +227,6 @@ public class StdUriTemplate {
         let scalars = Array(stringValue.unicodeScalars)
         let max = (maxChar != -1) ? min(maxChar, scalars.count) : scalars.count
         result.reserveCapacity(max * 2)
-        var reservedBuffer: String?
 
         if max > 0 && !prefixStr.isEmpty {
             result.append(prefixStr)
@@ -245,31 +234,14 @@ public class StdUriTemplate {
 
         for scalarIdx in 0..<max {
             let character = Character(scalars[scalarIdx])
-            if character == "%" && !replaceReserved {
-                reservedBuffer = String()
-            }
 
             var toAppend = String(character)
-            if isSurrogate(character) || replaceReserved || isUcschar(character) || isIprivate(character) {
+            if replaceReserved || !isReserved(scalars[scalarIdx]) {
                 toAppend = toAppend.addingPercentEncoding(withAllowedCharacters: unreserved) ?? ""
             }
-            if let _ = reservedBuffer {
-                reservedBuffer!.append(toAppend)
-                
-                if reservedBuffer!.count == 3 {
-                    var isEncoded = false
-                    if let decoded = reservedBuffer!.removingPercentEncoding {
-                        isEncoded = (decoded != reservedBuffer!)
-                    }
-                    
-                    if isEncoded {
-                        result.append(reservedBuffer!)
-                    } else {
-                        result.append("%25")
-                        result.append(String(reservedBuffer![reservedBuffer!.index(after: reservedBuffer!.startIndex)...]))
-                    }
-                    reservedBuffer = nil
-                }
+            if character == "%" && !replaceReserved && scalarIdx + 2 < max && scalars[scalarIdx + 1].properties.isASCIIHexDigit && scalars[scalarIdx + 2].properties.isASCIIHexDigit {
+                // the hex digits that follow are unreserved and get copied raw
+                result.append("%")
             } else {
                 if character == " " {
                     result.append("%20")
@@ -279,11 +251,6 @@ public class StdUriTemplate {
                     result.append(toAppend)
                 }
             }
-        }
-        
-        if let reservedBuffer = reservedBuffer {
-            result.append("%25")
-            result.append((reservedBuffer as NSString).substring(from: 1))
         }
     }
     

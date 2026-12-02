@@ -286,27 +286,36 @@ export class StdUriTemplate {
     }
   }
 
-  private static isSurrogate(cp: string): boolean {
-    const codeUnit = cp.charCodeAt(0);
-    return (codeUnit >= 0xD800 && codeUnit <= 0xDBFF);
-  }
-
-  private static isIprivate(cp: string): boolean {
-      return 0xE000 <= cp.charCodeAt(0) && cp.charCodeAt(0) <= 0xF8FF;
-  }
-
-  private static isUcschar(cp: string): boolean {
-      const codePoint = cp.codePointAt(0) || 0;
-      return (0xA0 <= codePoint && codePoint <= 0xD7FF) ||
-          (0xF900 <= codePoint && codePoint <= 0xFDCF) ||
-          (0xFDF0 <= codePoint && codePoint <= 0xFFEF);
+  private static isReserved(c: string): boolean {
+    switch (c) {
+      case ':':
+      case '/':
+      case '?':
+      case '#':
+      case '[':
+      case ']':
+      case '@':
+      case '!':
+      case '$':
+      case '&':
+      case "'":
+      case '(':
+      case ')':
+      case '*':
+      case '+':
+      case ',':
+      case ';':
+      case '=':
+        return true;
+      default:
+        return false;
+    }
   }
 
   private static addExpandedValue(prefix: string | null, value: any, result: string[], maxChar: number, replaceReserved: boolean): void {
     const stringValue = StdUriTemplate.convertNativeTypes(value);
     const codePoints = Array.from(stringValue);
     const max = maxChar !== -1 ? Math.min(maxChar, codePoints.length) : codePoints.length;
-    let reservedBuffer: string[] | undefined = undefined;
 
     if (max > 0 && prefix != null) {
       result.push(prefix)
@@ -315,44 +324,19 @@ export class StdUriTemplate {
     for (let i = 0; i < max; i++) {
       const character = codePoints[i];
 
-      if (character === '%' && !replaceReserved) {
-        reservedBuffer = [];
-      }
-
       let toAppend: string = character;
-      const cp = character.codePointAt(0) || 0;
-      if (cp > 0xFFFF) {
-          toAppend = encodeURIComponent(character);
-      } else if (replaceReserved || StdUriTemplate.isUcschar(character) || StdUriTemplate.isIprivate(character)) {
-        if (character === '!') { // Specific to JS/TS: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/encodeURIComponent#description
-          toAppend = '%21'
+      if (replaceReserved || !StdUriTemplate.isReserved(character)) {
+        if (StdUriTemplate.isReserved(character)) { // Specific to JS/TS: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/encodeURIComponent#description
+          toAppend = '%' + character.charCodeAt(0).toString(16).toUpperCase();
         } else {
           toAppend = encodeURIComponent(toAppend);
         }
       }
 
-      if (reservedBuffer) {
-        reservedBuffer.push(toAppend);
-
-        if (reservedBuffer.length === 3) {
-          let isEncoded = false;
-          try {
-            const reserved = reservedBuffer.join('')
-            const decoded = decodeURIComponent(reservedBuffer.join(''));
-            isEncoded = (reserved !== decoded);
-          } catch (e) {
-            // ignore
-          }
-
-          if (isEncoded) {
-            result.push(reservedBuffer.join(''));
-          } else {
-            result.push('%25');
-            // only if !replaceReserved
-            result.push(reservedBuffer.slice(1).join(''));
-          }
-          reservedBuffer = undefined;
-        }
+      if (character === '%' && !replaceReserved && i + 2 < max &&
+          StdUriTemplate.isHexDigit(codePoints[i + 1]) && StdUriTemplate.isHexDigit(codePoints[i + 2])) {
+        // the hex digits that follow are unreserved and get copied raw
+        result.push('%');
       } else {
         if (character === ' ') {
           result.push('%20');
@@ -362,11 +346,6 @@ export class StdUriTemplate {
           result.push(toAppend);
         }
       }
-    }
-
-    if (reservedBuffer) {
-      result.push('%25');
-      result.push(reservedBuffer.slice(1).join(''));
     }
   }
 

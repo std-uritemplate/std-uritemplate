@@ -303,21 +303,30 @@ class StdUriTemplate {
     }
   }
 
-  static bool _isSurrogate(String cp) {
-    final codePoint = cp.codeUnitAt(0);
-    return codePoint >= 0xD800 && codePoint <= 0xDFFF;
-  }
-
-  static bool _isIprivate(String cp) {
-    final codePoint = cp.codeUnitAt(0);
-    return 0xE000 <= codePoint && codePoint <= 0xF8FF;
-  }
-
-  static bool _isUcschar(String cp) {
-    final codePoint = cp.codeUnitAt(0);
-    return (0xA0 <= codePoint && codePoint <= 0xD7FF) ||
-        (0xF900 <= codePoint && codePoint <= 0xFDCF) ||
-        (0xFDF0 <= codePoint && codePoint <= 0xFFEF);
+  static bool _isReserved(String c) {
+    switch (c) {
+      case ':':
+      case '/':
+      case '?':
+      case '#':
+      case '[':
+      case ']':
+      case '@':
+      case '!':
+      case '\$':
+      case '&':
+      case "'":
+      case '(':
+      case ')':
+      case '*':
+      case '+':
+      case ',':
+      case ';':
+      case '=':
+        return true;
+      default:
+        return false;
+    }
   }
 
   static void _addExpandedValue(
@@ -331,9 +340,6 @@ class StdUriTemplate {
     final runes = stringValue.runes;
     final max = (maxChar != -1) ? min(maxChar, runes.length) : runes.length;
 
-    var toReserved = false;
-    final reservedBuffer = StringBuffer();
-
     if (max > 0 && prefix != null) {
       result.write(prefix);
     }
@@ -341,42 +347,18 @@ class StdUriTemplate {
     for (var i = 0; i < max; i++) {
       final character = String.fromCharCode(runes.elementAt(i));
 
-      if (character == '%' && !replaceReserved) {
-        toReserved = true;
-        reservedBuffer.clear();
-      }
-
       var toAppend = character;
-      if (replaceReserved ||
-          _isSurrogate(character) ||
-          _isUcschar(character) ||
-          _isIprivate(character)) {
+      if (replaceReserved || !_isReserved(character)) {
         toAppend = Uri.encodeQueryComponent(toAppend);
       }
 
-      if (toReserved) {
-        reservedBuffer.write(toAppend);
-
-        if (reservedBuffer.length == 3) {
-          var isEncoded = false;
-          try {
-            final decoded = Uri.decodeComponent(reservedBuffer.toString());
-            isEncoded = (decoded != reservedBuffer.toString());
-          } catch (e) {
-            // ignore
-          }
-
-          if (isEncoded) {
-            result.write(reservedBuffer);
-          } else {
-            result
-              ..write('%25')
-              // only if !replaceReserved
-              ..write(reservedBuffer.toString().substring(1));
-          }
-          toReserved = false;
-          reservedBuffer.clear();
-        }
+      if (character == '%' &&
+          !replaceReserved &&
+          i + 2 < max &&
+          _isHexDigit(String.fromCharCode(runes.elementAt(i + 1))) &&
+          _isHexDigit(String.fromCharCode(runes.elementAt(i + 2)))) {
+        // the hex digits that follow are unreserved and get copied raw
+        result.write('%');
       } else {
         if (character == ' ') {
           result.write('%20');
@@ -386,12 +368,6 @@ class StdUriTemplate {
           result.write(toAppend);
         }
       }
-    }
-
-    if (toReserved) {
-      result
-        ..write('%25')
-        ..write(reservedBuffer.toString().substring(1));
     }
   }
 
