@@ -581,8 +581,10 @@ fn add_map_value(
     }
 
     if let Value::Map(map) = value {
+        let mut entries: Vec<&(String, Value)> = map.iter().collect();
+        entries.sort_by(|a, b| a.0.cmp(&b.0));
         let mut first = true;
-        for (key, val) in map {
+        for (key, val) in entries {
             let v = convert_native_types(val)?;
             if composite {
                 if !first {
