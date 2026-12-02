@@ -328,18 +328,18 @@ func addExpandedValue(prefix string, value string, result *strings.Builder, maxC
 	}
 }
 
-func getSubstitutionType(value any, col int) string {
+func getSubstitutionType(value any, col int) (string, error) {
 	switch value.(type) {
 	case nil:
-		return SubstitutionTypeEmpty
+		return SubstitutionTypeEmpty, nil
 	case string, float32, float64, int, int8, int16, int32, int64, bool, time.Time:
-		return SubstitutionTypeString
+		return SubstitutionTypeString, nil
 	case []string, []float32, []float64, []int, []int8, []int16, []int32, []int64, []bool, []time.Time, []any:
-		return SubstitutionTypeList
+		return SubstitutionTypeList, nil
 	case map[string]string, map[string]float32, map[string]float64, map[string]int, map[string]int8, map[string]int16, map[string]int32, map[string]int64, map[string]bool, map[string]time.Time, map[string]any:
-		return SubstitutionTypeMap
+		return SubstitutionTypeMap, nil
 	default:
-		return fmt.Sprintf("illegal class passed as substitution, found %T at col: %d", value, col)
+		return "", fmt.Errorf("illegal class passed as substitution, found %T at col: %d", value, col)
 	}
 }
 
@@ -645,7 +645,10 @@ func expandToken(
 		return false, nil
 	}
 
-	substType := getSubstitutionType(value, col)
+	substType, err := getSubstitutionType(value, col)
+	if err != nil {
+		return false, err
+	}
 	if substType == SubstitutionTypeEmpty || isEmpty(substType, value) {
 		return false, nil
 	}
