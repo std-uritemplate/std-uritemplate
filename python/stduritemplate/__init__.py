@@ -427,7 +427,7 @@ class StdUriTemplate:
         first = True
         if max_char != -1:
             raise ValueError("Value trimming is not allowed on Maps")
-        for k, v in value.items():
+        for k, v in sorted(value.items()):
             if composite:
                 if not first:
                     StdUriTemplate.__add_separator(operator, result)
