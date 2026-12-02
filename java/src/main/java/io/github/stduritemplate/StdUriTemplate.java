@@ -348,7 +348,8 @@ public class StdUriTemplate {
             try {
                 if (isSurrogate(character)) {
                     StringBuilder sb = new StringBuilder();
-                    sb.append(Character.toChars(stringValue.codePointAt(i++)));
+                    sb.append(Character.toChars(stringValue.codePointAt(i)));
+                    i += sb.length() - 1; // a lone surrogate is one char, not two
                     toAppend = URLEncoder.encode(sb.toString(), StandardCharsets.UTF_8.name());
                 } else if (replaceReserved || !isReserved(character)) {
                     toAppend = URLEncoder.encode(toAppend, StandardCharsets.UTF_8.name());
