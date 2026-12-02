@@ -2,12 +2,12 @@ name: Differential
 
 on:
   schedule:
-    - cron: '0 3 * * *'
+    - cron: '0 1 * * *'
   workflow_dispatch:
     inputs:
       examples:
         description: 'random cases per pair of implementations'
-        default: '100'
+        default: '400'
       seed:
         description: 'Hypothesis seed (default: run id)'
         default: ''
@@ -20,7 +20,6 @@ jobs:
     name: Differential
     # Swift 6.1 toolchains are published for Ubuntu 24.04
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
     steps:
       - name: Common - Checkout
         uses: actions/checkout@v7
@@ -84,7 +83,7 @@ jobs:
         run: for d in */; do if [ -f "$d/init.sh" ]; then bash "$d/init.sh"; fi; done
       - name: Run differential tests
         env:
-          DIFF_EXAMPLES: ${{ inputs.examples || 100 }}
+          DIFF_EXAMPLES: ${{ inputs.examples || 400 }}
           DIFF_REFERENCE: ${{ inputs.reference }}
         run: |
           set -o pipefail
