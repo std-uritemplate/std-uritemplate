@@ -3,8 +3,17 @@ import io.github.stduritemplate.StdUriTemplate;
 
 import java.util.HashMap;
 
-// Those tests are available just as a convenience to use with the debug mode in the IDE
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 public class StdUriTemplateTest {
+
+    @Test
+    void rfcExample() {
+        HashMap<String, Object> substs = new HashMap<>();
+        substs.put("x", "1024");
+        substs.put("y", "768");
+        assertEquals("?x=1024&y=768", StdUriTemplate.expand("{?x,y}", substs));
+    }
 
     @Test
     void toDebug() {
@@ -15,8 +24,7 @@ public class StdUriTemplateTest {
         value.put("comma", ",");
         substs.put("keys", value);
         String result = StdUriTemplate.expand("X{.keys}", substs);
-        System.out.println(result);
-        assert("X.comma,%2C,dot,.,semi,%3B".equals(result));
+        assertEquals("X.comma,%2C,dot,.,semi,%3B", result);
     }
 
     @Test
@@ -24,8 +32,7 @@ public class StdUriTemplateTest {
         HashMap<String, Object> substs = new HashMap();
         substs.put("var", "value");
         String result = StdUriTemplate.expand("{/var:1,var}", substs);
-        System.out.println(result);
-        assert("/v/value".equals(result));
+        assertEquals("/v/value", result);
     }
 
     @Test
@@ -33,8 +40,7 @@ public class StdUriTemplateTest {
         HashMap<String, Object> substs = new HashMap();
         substs.put("undef", new HashMap());
         String result = StdUriTemplate.expand("X{.undef}", substs);
-        System.out.println(result);
-        assert("X".equals(result));
+        assertEquals("X", result);
     }
 
     @Test
@@ -42,8 +48,7 @@ public class StdUriTemplateTest {
         HashMap<String, Object> substs = new HashMap();
         substs.put("half", "50%");
         String result = StdUriTemplate.expand("{half}", substs);
-        System.out.println(result);
-        assert("50%25".equals(result));
+        assertEquals("50%25", result);
     }
 
     @Test
@@ -51,8 +56,7 @@ public class StdUriTemplateTest {
         HashMap<String, Object> substs = new HashMap();
         substs.put("half", "50%");
         String result = StdUriTemplate.expand("{+half}", substs);
-        System.out.println(result);
-        assert("50%25".equals(result));
+        assertEquals("50%25", result);
     }
 
     @Test
@@ -60,8 +64,7 @@ public class StdUriTemplateTest {
         HashMap<String, Object> substs = new HashMap();
         substs.put("query", "PREFIX dc: <http://purl.org/dc/elements/1.1/> SELECT ?book ?who WHERE { ?book dc:creator ?who }");
         String result = StdUriTemplate.expand("/sparql{?query}", substs);
-        System.out.println(result);
-        assert("/sparql?query=PREFIX%20dc%3A%20%3Chttp%3A%2F%2Fpurl.org%2Fdc%2Felements%2F1.1%2F%3E%20SELECT%20%3Fbook%20%3Fwho%20WHERE%20%7B%20%3Fbook%20dc%3Acreator%20%3Fwho%20%7D".equals(result));
+        assertEquals("/sparql?query=PREFIX%20dc%3A%20%3Chttp%3A%2F%2Fpurl.org%2Fdc%2Felements%2F1.1%2F%3E%20SELECT%20%3Fbook%20%3Fwho%20WHERE%20%7B%20%3Fbook%20dc%3Acreator%20%3Fwho%20%7D", result);
     }
 
     @Test
@@ -69,8 +72,7 @@ public class StdUriTemplateTest {
         HashMap<String, Object> substs = new HashMap();
         substs.put("uri", "http://example.org/?uri=http%3A%2F%2Fexample.org%2F");
         String result = StdUriTemplate.expand("/go{?uri}", substs);
-        System.out.println(result);
-        assert( "/go?uri=http%3A%2F%2Fexample.org%2F%3Furi%3Dhttp%253A%252F%252Fexample.org%252F".equals(result));
+        assertEquals("/go?uri=http%3A%2F%2Fexample.org%2F%3Furi%3Dhttp%253A%252F%252Fexample.org%252F", result);
     }
 
     @Test
@@ -78,8 +80,7 @@ public class StdUriTemplateTest {
         HashMap<String, Object> substs = new HashMap();
         substs.put("uri", "%3A%2F");
         String result = StdUriTemplate.expand("/go{?uri}", substs);
-        System.out.println(result);
-        assert("/go?uri=%253A%252F".equals(result));
+        assertEquals("/go?uri=%253A%252F", result);
     }
 
     @Test
@@ -93,8 +94,7 @@ public class StdUriTemplateTest {
         keys.put("key2", "val2");
         substs.put("keys", keys);
         String result = StdUriTemplate.expand("/user{/id}{?token,tab}{&keys*}", substs);
-        System.out.println(result);
-        assert("/user/admin?token=12345&tab=overview&key1=val1&key2=val2".equals(result));
+        assertEquals("/user/admin?token=12345&tab=overview&key1=val1&key2=val2", result);
     }
 
     @Test
@@ -108,8 +108,7 @@ public class StdUriTemplateTest {
         keys.put("key2", "val2");
         substs.put("keys", keys);
         String result = StdUriTemplate.expand("{?id,token,keys*}", substs);
-        System.out.println(result);
-        assert("?id=admin&token=12345&key1=val1&key2=val2".equals(result));
+        assertEquals("?id=admin&token=12345&key1=val1&key2=val2", result);
     }
 
 }
