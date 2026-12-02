@@ -384,7 +384,13 @@ func getListLength(value any) int {
 	case []time.Time:
 		return len(value.([]time.Time))
 	case []any:
-		return len(value.([]any))
+		count := 0
+		for _, v := range value.([]any) {
+			if v != nil {
+				count++
+			}
+		}
+		return count
 	}
 	return 0
 }
@@ -412,7 +418,13 @@ func getMapLength(value any) int {
 	case map[string]time.Time:
 		return len(value.(map[string]time.Time))
 	case map[string]any:
-		return len(value.(map[string]any))
+		count := 0
+		for _, v := range value.(map[string]any) {
+			if v != nil {
+				count++
+			}
+		}
+		return count
 	}
 	return 0
 }
@@ -501,12 +513,17 @@ func convertNativeList(value any) ([]string, error) {
 			stringList[index] = str
 		}
 	case []any:
-		for index, val := range value.([]any) {
+		index := 0
+		for _, val := range value.([]any) {
+			if val == nil {
+				continue
+			}
 			str, err := convertNativeTypes(val)
 			if err != nil {
 				return nil, err
 			}
 			stringList[index] = str
+			index++
 		}
 	default:
 		return nil, fmt.Errorf("unrecognized type: %s", value)
@@ -599,6 +616,9 @@ func convertNativeMap(value any) (map[string]string, error) {
 		}
 	case map[string]any:
 		for key, val := range value.(map[string]any) {
+			if val == nil {
+				continue
+			}
 			str, err := convertNativeTypes(val)
 			if err != nil {
 				return nil, err
