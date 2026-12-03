@@ -55,7 +55,9 @@ jobs:
           java-version: "8"
           distribution: "temurin"
           cache: maven
-          cache-dependency-path: java/test.java
+          cache-dependency-path: |
+            java/test.java
+            java/pom.xml
       - name: Java - Install jbang
         if: matrix.language == 'java'
         uses: jbangdev/setup-jbang@v0.1.1
