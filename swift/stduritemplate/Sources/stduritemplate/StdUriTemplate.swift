@@ -259,7 +259,7 @@ public class StdUriTemplate {
     }
     
     private static func isMap(_ value: Any) -> Bool {
-        return value is Dictionary<AnyHashable,Any>
+        return value is [String: Any]
     }
     
     private enum SubstitutionType {
