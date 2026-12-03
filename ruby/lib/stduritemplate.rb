@@ -309,8 +309,6 @@ module StdUriTemplate
   def self.convert_native_types(value)
     if ([Integer, Float, String].any? { |type| value.is_a?(type) }) || ([true, false].include? value)
       value.to_s
-    elsif ([DateTime].any? { |type| value.is_a?(type) })
-      value.strftime("%Y-%m-%dT%H:%M:%SZ")
     else
       raise ArgumentError, "Illegal class passed as substitution, found #{value.class}"
     end
@@ -397,7 +395,7 @@ module StdUriTemplate
     first = true
     raise ArgumentError, 'Value trimming is not allowed on Maps' if max_char != -1
 
-    value.each do |key, val|
+    value.sort_by { |key, _| key.to_s }.each do |key, val|
       if composite
         add_separator(operator, result) unless first
         add_value_element(operator, token, key.to_s, result, max_char)

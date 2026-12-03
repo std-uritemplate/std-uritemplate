@@ -303,6 +303,22 @@ public class StdUriTemplate {
         return (cp >= 0xD800 && cp <= 0xDFFF);
     }
 
+    // code point order: a surrogate (U+10000 and up) sorts after any other unit
+    private static int compareCodePoints(String a, String b) {
+        int n = Math.min(a.length(), b.length());
+        for (int i = 0; i < n; i++) {
+            char x = a.charAt(i);
+            char y = b.charAt(i);
+            if (x != y) {
+                if (isSurrogate(x) != isSurrogate(y)) {
+                    return isSurrogate(x) ? 1 : -1;
+                }
+                return x - y;
+            }
+        }
+        return a.length() - b.length();
+    }
+
     private static boolean isReserved(char c) {
         switch (c) {
             case ':':
@@ -347,9 +363,9 @@ public class StdUriTemplate {
             String toAppend = Character.toString(character);
             try {
                 if (isSurrogate(character)) {
-                    StringBuilder sb = new StringBuilder();
-                    sb.append(Character.toChars(stringValue.codePointAt(i++)));
-                    toAppend = URLEncoder.encode(sb.toString(), StandardCharsets.UTF_8.name());
+                    int end = stringValue.offsetByCodePoints(i, 1);
+                    toAppend = URLEncoder.encode(stringValue.substring(i, end), StandardCharsets.UTF_8.name());
+                    i = end - 1;
                 } else if (replaceReserved || !isReserved(character)) {
                     toAppend = URLEncoder.encode(toAppend, StandardCharsets.UTF_8.name());
                 }
@@ -520,7 +536,9 @@ public class StdUriTemplate {
         if (maxChar != -1) {
             throw new IllegalArgumentException("Value trimming is not allowed on Maps");
         }
-        for (Map.Entry<String, Object> v : value.entrySet()) {
+        List<Map.Entry<String, Object>> entries = new ArrayList<>(value.entrySet());
+        entries.sort((a, b) -> compareCodePoints(a.getKey(), b.getKey()));
+        for (Map.Entry<String, Object> v : entries) {
             if (composite) {
                 if (!first) {
                     addSeparator(operator, result);

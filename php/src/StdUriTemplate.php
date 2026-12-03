@@ -586,6 +586,7 @@ class StdUriTemplate {
         if ($maxChar !== -1) {
             throw new InvalidArgumentException("Value trimming is not allowed on Maps");
         }
+        ksort($value, SORT_STRING);
         foreach ($value as $k => $v) {
             if ($composite) {
                 if (!$first) {

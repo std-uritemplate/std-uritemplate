@@ -54,6 +54,10 @@ jobs:
         with:
           java-version: "8"
           distribution: "temurin"
+          cache: maven
+          cache-dependency-path: |
+            java/test.java
+            java/pom.xml
       - name: Java - Install jbang
         if: matrix.language == 'java'
         uses: jbangdev/setup-jbang@v0.1.1
@@ -72,6 +76,8 @@ jobs:
         if: matrix.language == 'typescript'
         with:
           node-version: 24
+          cache: npm
+          cache-dependency-path: typescript/package-lock.json
 
       # Typescript mjs setup
       - name: Typescript mjs - Setup Node
@@ -79,6 +85,8 @@ jobs:
         if: matrix.language == 'typescript-mjs'
         with:
           node-version: 24
+          cache: npm
+          cache-dependency-path: typescript/package-lock.json
 
       # Go setup
       - name: Go - Setup Go
@@ -86,6 +94,9 @@ jobs:
         if: matrix.language == 'go'
         with:
           go-version: '^1.26'
+          cache-dependency-path: |
+            go/**/go.mod
+            go/**/go.sum
 
       # C# setup
       - name: C# - Setup .NET
@@ -93,6 +104,9 @@ jobs:
         if: matrix.language == 'csharp'
         with:
           dotnet-version: 11
+          cache: true
+          # The C# submodule declares NuGet dependencies in project files, not lockfiles.
+          cache-dependency-path: csharp/**/*.csproj
 
       # Ruby setup
       - name: Ruby - Setup Ruby
@@ -100,6 +114,8 @@ jobs:
         if: matrix.language == 'ruby'
         with:
           ruby-version: '3.4'
+          bundler-cache: true
+          working-directory: ruby
 
       # PHP setup
       - name: Setup PHP

@@ -11,7 +11,7 @@ homepage = "https://github.com/std-uritemplate/std-uritemplate"
 keywords = ["uri", "url", "template", "rfc6570", "uritemplate"]
 categories = ["parsing", "web-programming"]
 rust-version = "1.70"
-exclude = ["test/", "init.sh", "test.sh"]
+exclude = ["test/", "init.sh", "test.sh", "unit.sh"]
 
 [lib]
 name = "stduritemplate"
@@ -26,4 +26,4 @@ required-features = ["_test-bin"]
 _test-bin = ["dep:serde_json"]
 
 [dependencies]
-serde_json = { version = "1", optional = true }
+serde_json = { version = "1", optional = true, features = ["preserve_order"] }
