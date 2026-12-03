@@ -179,27 +179,27 @@ public class StdUriTemplate {
         }
     }
     
-    private static func addValue(_ op: Operator, _ token: String, _ value: Any, _ result: inout String, _ maxChar: Int) {
+    private static func addValue(_ op: Operator, _ token: String, _ value: Any, _ result: inout String, _ maxChar: Int) throws {
         switch op {
             case .PLUS, .HASH:
-                addExpandedValue("", value, &result, maxChar, replaceReserved: false)
+                try addExpandedValue("", value, &result, maxChar, replaceReserved: false)
             case .QUESTION_MARK, .AMP:
                 result.append(token + "=")
-                addExpandedValue("", value, &result, maxChar, replaceReserved: true)
+                try addExpandedValue("", value, &result, maxChar, replaceReserved: true)
             case .SEMICOLON:
                 result.append(token)
-                addExpandedValue("=", value, &result, maxChar, replaceReserved: true)
+                try addExpandedValue("=", value, &result, maxChar, replaceReserved: true)
             case .DOT, .SLASH, .NO_OP:
-                addExpandedValue("", value, &result, maxChar, replaceReserved: true)
+                try addExpandedValue("", value, &result, maxChar, replaceReserved: true)
         }
     }
     
-    private static func addValueElement(_ op: Operator, _ token: String, _ value: Any, _ result: inout String, _ maxChar: Int) {
+    private static func addValueElement(_ op: Operator, _ token: String, _ value: Any, _ result: inout String, _ maxChar: Int) throws {
         switch op {
             case .PLUS, .HASH:
-                addExpandedValue("", value, &result, maxChar, replaceReserved: false)
+                try addExpandedValue("", value, &result, maxChar, replaceReserved: false)
             case .QUESTION_MARK, .AMP, .SEMICOLON, .DOT, .SLASH, .NO_OP:
-                addExpandedValue("", value, &result, maxChar, replaceReserved: true)
+                try addExpandedValue("", value, &result, maxChar, replaceReserved: true)
         }
     }
 
@@ -222,8 +222,8 @@ public class StdUriTemplate {
         }
     }
     
-    private static func addExpandedValue(_ prefixStr: String, _ value: Any, _ result: inout String, _ maxChar: Int, replaceReserved: Bool) {
-        let stringValue = convertNativeTypes(value)
+    private static func addExpandedValue(_ prefixStr: String, _ value: Any, _ result: inout String, _ maxChar: Int, replaceReserved: Bool) throws {
+        let stringValue = try convertNativeTypes(value)
         let scalars = Array(stringValue.unicodeScalars)
         let max = (maxChar != -1) ? min(maxChar, scalars.count) : scalars.count
         result.reserveCapacity(max * 2)
@@ -303,8 +303,8 @@ public class StdUriTemplate {
         switch substType {
             case .EMPTY: return true
             case .STRING: return false
-            case .LIST: return (value as! [Any]).isEmpty
-            case .MAP: return (value as! [String: Any]).isEmpty
+            case .LIST: return (value as! [Any]).allSatisfy { isNil($0) }
+            case .MAP: return (value as! [String: Any]).values.allSatisfy { isNil($0) }
         }
     }
 
@@ -326,7 +326,7 @@ public class StdUriTemplate {
         return type(of: value) == type(of: NSNumber(booleanLiteral: true))
     }
 
-    private static func convertNativeTypes(_ value: Any) -> String {
+    private static func convertNativeTypes(_ value: Any) throws -> String {
         if let stringValue = value as? String {
             return stringValue
         } else if let nsNumberValue = value as? NSNumber, isBool(nsNumberValue), let boolValue = value as? Bool {
@@ -340,7 +340,7 @@ public class StdUriTemplate {
         } else if let doubleValue = value as? Double {
             return String(doubleValue)
         } else {
-            fatalError("Illegal class passed as substitution, found: \(value)")
+            throw NSError(domain: "IllegalArgumentException", code: 0, userInfo: [NSLocalizedDescriptionKey: "Illegal class passed as substitution, found: \(value)"])
         }
     }
     
@@ -388,9 +388,9 @@ public class StdUriTemplate {
             case .EMPTY:
                 break
             case .STRING:
-                addStringValue(op ?? .NO_OP, token, value!, &result, maxChar)
+                try addStringValue(op ?? .NO_OP, token, value!, &result, maxChar)
             case .LIST:
-                addListValue(op ?? .NO_OP, token, value as! [Any], &result, maxChar, composite)
+                try addListValue(op ?? .NO_OP, token, value as! [Any], &result, maxChar, composite)
             case .MAP:
                 try addMapValue(op ?? .NO_OP, token, value as! [String: Any], &result, maxChar, composite)
         }
@@ -398,23 +398,26 @@ public class StdUriTemplate {
         return true
     }
     
-    private static func addStringValue(_ op: Operator, _ token: String, _ value: Any, _ result: inout String, _ maxChar: Int) {
-        addValue(op, token, value, &result, maxChar)
+    private static func addStringValue(_ op: Operator, _ token: String, _ value: Any, _ result: inout String, _ maxChar: Int) throws {
+        try addValue(op, token, value, &result, maxChar)
     }
     
-    private static func addListValue(_ op: Operator, _ token: String, _ value: [Any], _ result: inout String, _ maxChar: Int, _ composite: Bool) {
+    private static func addListValue(_ op: Operator, _ token: String, _ value: [Any], _ result: inout String, _ maxChar: Int, _ composite: Bool) throws {
         var first = true
         for v in value {
+            if isNil(v) {
+                continue
+            }
             if first {
-                addValue(op, token, v, &result, maxChar)
+                try addValue(op, token, v, &result, maxChar)
                 first = false
             } else {
                 if composite {
                     addSeparator(op, &result)
-                    addValue(op, token, v, &result, maxChar)
+                    try addValue(op, token, v, &result, maxChar)
                 } else {
                     result.append(",")
-                    addValueElement(op, token, v, &result, maxChar)
+                    try addValueElement(op, token, v, &result, maxChar)
                 }
             }
         }
@@ -428,24 +431,27 @@ public class StdUriTemplate {
         // workaround to make Map ordering not random
         // https://github.com/uri-templates/uritemplate-test/pull/58#issuecomment-1640029982
         for (k, v) in value.sorted( by: { $0.0.unicodeScalars.lexicographicallyPrecedes($1.0.unicodeScalars) }) {
+            if isNil(v) {
+                continue
+            }
             if composite {
                 if !first {
                     addSeparator(op, &result)
                 }
-                addValueElement(op, token, k, &result, maxChar)
-                if op != .SEMICOLON || !convertNativeTypes(v).isEmpty {
+                try addValueElement(op, token, k, &result, maxChar)
+                if try op != .SEMICOLON || !convertNativeTypes(v).isEmpty {
                     result.append("=")
                 }
             } else {
                 if first {
-                    addValue(op, token, k, &result, maxChar)
+                    try addValue(op, token, k, &result, maxChar)
                 } else {
                     result.append(",")
-                    addValueElement(op, token, k, &result, maxChar)
+                    try addValueElement(op, token, k, &result, maxChar)
                 }
                 result.append(",")
             }
-            addValueElement(op, token, v, &result, maxChar)
+            try addValueElement(op, token, v, &result, maxChar)
             first = false
         }
     }

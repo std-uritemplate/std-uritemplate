@@ -1,0 +1,92 @@
+{
+  "Null list members are skipped": {
+    "variables": {
+      "one": [null],
+      "tail": ["a", null],
+      "head": [null, "a"],
+      "mid": ["a", null, "b"],
+      "a": "1"
+    },
+    "testcases": [
+      ["{one}", ""],
+      ["{one*}", ""],
+      ["{tail}", "a"],
+      ["{head}", "a"],
+      ["{mid}", "a,b"],
+      ["{+mid}", "a,b"],
+      ["{#mid}", "#a,b"],
+      ["{.one}", ""],
+      ["{.mid}", ".a,b"],
+      ["{.mid*}", ".a.b"],
+      ["{/head}", "/a"],
+      ["{/mid*}", "/a/b"],
+      ["{;one}", ""],
+      ["{;mid}", ";mid=a,b"],
+      ["{;mid*}", ";mid=a;mid=b"],
+      ["{?one}", ""],
+      ["{?one*}", ""],
+      ["{?head}", "?head=a"],
+      ["{?tail*}", "?tail=a"],
+      ["{&head}", "&head=a"],
+      ["{?a,one}", "?a=1"],
+      ["{?one,a}", "?a=1"],
+      ["{?one,a,one}", "?a=1"],
+      ["x{?one}y", "xy"]
+    ]
+  },
+  "Null map values are skipped": {
+    "variables": {
+      "none": {"a": null},
+      "some": {"a": null, "b": "x"},
+      "empty": {"a": null, "b": ""},
+      "a": "1"
+    },
+    "testcases": [
+      ["{none}", ""],
+      ["{none*}", ""],
+      ["{?none}", ""],
+      ["{?none*}", ""],
+      ["{;none*}", ""],
+      ["x{?none}y", "xy"],
+      ["{?a,none}", "?a=1"],
+      ["{?none,a}", "?a=1"],
+      ["{some}", "b,x"],
+      ["{some*}", "b=x"],
+      ["{+some}", "b,x"],
+      ["{.some*}", ".b=x"],
+      ["{?some}", "?some=b,x"],
+      ["{?some*}", "?b=x"],
+      ["{;some*}", ";b=x"],
+      ["{;empty*}", ";b"],
+      ["{?empty*}", "?b="]
+    ]
+  },
+  "Nested lists and maps are an error": {
+    "variables": {
+      "lists": [[1]],
+      "listmap": [{"a": 1}],
+      "maplist": {"a": [1]},
+      "mapmap": {"a": {"b": 1}},
+      "strs": [["a"]],
+      "emptylist": [[]],
+      "emptymap": [{}],
+      "mapempty": {"a": {}},
+      "nullfirst": [null, [1]],
+      "mapnull": {"a": null, "b": [1]}
+    },
+    "testcases": [
+      ["{lists}", false],
+      ["{?lists*}", false],
+      ["{listmap}", false],
+      ["{maplist}", false],
+      ["{maplist*}", false],
+      ["{mapmap*}", false],
+      ["{+strs}", false],
+      ["{emptylist}", false],
+      ["{emptymap}", false],
+      ["{mapempty}", false],
+      ["{nullfirst}", false],
+      ["{mapnull}", false]
+    ]
+  }
+}

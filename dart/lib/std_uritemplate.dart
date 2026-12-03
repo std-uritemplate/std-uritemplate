@@ -420,8 +420,8 @@ class StdUriTemplate {
     } else {
       return switch (substType) {
         _SubstitutionType.STRING => false,
-        _SubstitutionType.LIST => (value as Iterable).isEmpty,
-        _SubstitutionType.MAP => (value as Map).isEmpty,
+        _SubstitutionType.LIST => (value as Iterable).every((v) => v == null),
+        _SubstitutionType.MAP => (value as Map).values.every((v) => v == null),
         _SubstitutionType.EMPTY => true,
       };
     }
@@ -549,6 +549,9 @@ class StdUriTemplate {
   ) {
     var first = true;
     for (final v in value) {
+      if (v == null) {
+        continue;
+      }
       if (first) {
         _addValue(operator, token, v, result, maxChar);
         first = false;
@@ -580,6 +583,9 @@ class StdUriTemplate {
     final entries = value.entries.toList()
       ..sort((a, b) => _compareCodePoints(a.key, b.key));
     for (final MapEntry(key: k, value: v) in entries) {
+      if (v == null) {
+        continue;
+      }
       if (composite) {
         if (!first) {
           _addSeparator(operator, result);

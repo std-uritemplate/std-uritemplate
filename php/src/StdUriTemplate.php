@@ -449,7 +449,7 @@ class StdUriTemplate {
                     return false;
                 case 'LIST':
                 case 'MAP':
-                    return empty((array)$value);
+                    return empty(array_filter((array)$value, fn($v) => $v !== null));
                 default:
                     return true;
             }
@@ -556,6 +556,9 @@ class StdUriTemplate {
     private static function addListValue(string $operator, string $token, array $value, string &$result, int $maxChar, bool $composite): bool {
         $first = true;
         foreach ($value as $v) {
+            if ($v === null) {
+                continue;
+            }
             if ($first) {
                 self::addValue($operator, $token, $v, $result, $maxChar);
                 $first = false;
@@ -588,6 +591,9 @@ class StdUriTemplate {
         }
         ksort($value, SORT_STRING);
         foreach ($value as $k => $v) {
+            if ($v === null) {
+                continue;
+            }
             if ($composite) {
                 if (!$first) {
                     self::addSeparator($operator, $result);

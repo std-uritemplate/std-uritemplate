@@ -290,9 +290,9 @@ module StdUriTemplate
     when SubstitutionType::STRING
       value.nil?
     when SubstitutionType::LIST
-      value.respond_to?(:empty?) ? value.empty? : true
+      value.respond_to?(:empty?) ? value.all?(&:nil?) : true
     when SubstitutionType::MAP
-      value.respond_to?(:empty?) ? value.empty? : true
+      value.respond_to?(:empty?) ? value.values.all?(&:nil?) : true
     else
       true
     end
@@ -375,6 +375,7 @@ module StdUriTemplate
   def self.add_list_value(operator, token, value, result, max_char, composite)
     first = true
     value.each do |v|
+      next if v.nil?
       if first
         add_value(operator, token, v, result, max_char)
         first = false
@@ -396,6 +397,7 @@ module StdUriTemplate
     raise ArgumentError, 'Value trimming is not allowed on Maps' if max_char != -1
 
     value.sort_by { |key, _| key.to_s }.each do |key, val|
+      next if val.nil?
       if composite
         add_separator(operator, result) unless first
         add_value_element(operator, token, key.to_s, result, max_char)
