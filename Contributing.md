@@ -21,13 +21,20 @@ This section explains the steps that are currently used to add a new language im
 7. If a test doesn't pass you can easily re-run just the latest invocation by running: `./tests/re-test.sh <lang>`
 8. Verify one last time that everything works by running `./tests/test.sh <lang>`
     - optionally compare against the reference implementation on generated inputs: `DIFF_TARGETS=java,<lang> uv run --directory tests/differential pytest -n auto` (see `tests/differential/README.md`)
-9. Add the language to the GH Action Matrix CI:
+9. Create a `<lang>/unit.sh` script that runs the implementation's [unit tests](#unit-tests), and run it with `./tests/unit.sh <lang>`
+10. Add the language to the GH Action Matrix CI:
     - add the language to the matrix
     - add the setup with appropriate conditionals
     - run it in CI to verify that everything is passing
-10. Add the corresponding dependabot configuration in `.github/dependabot.yml`
-11. Add the setup to publish the implementation to a package manager or support this discussion with the repo maintainers
-12. Add the documentation regarding how to use the library as a dependency
+11. Add the corresponding dependabot configuration in `.github/dependabot.yml`
+12. Add the setup to publish the implementation to a package manager or support this discussion with the repo maintainers
+13. Add the documentation regarding how to use the library as a dependency
+
+## Unit tests
+
+The shared fixtures in `uritemplate-test` and `uritemplate-test-additional` are the contract for every implementation; add a case there whenever JSON can express it.
+Unit tests cover only what the fixtures cannot: native types, inputs that JSON cannot carry, and error types.
+Each implementation runs them with its ecosystem's standard test framework, as a development-only dependency, from `<lang>/unit.sh`; CI runs `./tests/unit.sh <lang>` after the shared tests.
 
 ## Advanced details
 
