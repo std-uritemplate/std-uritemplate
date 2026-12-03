@@ -309,8 +309,6 @@ module StdUriTemplate
   def self.convert_native_types(value)
     if ([Integer, Float, String].any? { |type| value.is_a?(type) }) || ([true, false].include? value)
       value.to_s
-    elsif ([DateTime].any? { |type| value.is_a?(type) })
-      value.strftime("%Y-%m-%dT%H:%M:%SZ")
     else
       raise ArgumentError, "Illegal class passed as substitution, found #{value.class}"
     end

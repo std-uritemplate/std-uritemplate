@@ -608,3 +608,18 @@ fn add_map_value(
 
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::{expand, Value};
+    use std::collections::HashMap;
+
+    #[test]
+    fn expands_rfc_example() {
+        let mut substitutions = HashMap::new();
+        substitutions.insert("x".to_string(), Value::String("1024".to_string()));
+        substitutions.insert("y".to_string(), Value::String("768".to_string()));
+        let result = expand("{?x,y}", &substitutions).unwrap();
+        assert_eq!(result, "?x=1024&y=768");
+    }
+}

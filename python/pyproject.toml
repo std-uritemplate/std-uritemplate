@@ -16,6 +16,9 @@ keywords = ["std-uritemplate", "uritemplate", "uritemplates", "stduritemplate"]
 [tool.poetry.dependencies]
 python = "^3.8"
 
+[tool.poetry.group.dev.dependencies]
+pytest = "^8.3"
+
 [build-system]
 requires = ["poetry-core"]
 build-backend = "poetry.core.masonry.api"

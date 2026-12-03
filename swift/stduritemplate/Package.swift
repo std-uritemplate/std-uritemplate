@@ -12,5 +12,8 @@ let package = Package(
     targets: [
         .target(
             name: "stduritemplate"),
+        .testTarget(
+            name: "stduritemplateTests",
+            dependencies: ["stduritemplate"]),
     ]
 )
