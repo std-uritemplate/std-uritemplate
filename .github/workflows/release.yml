@@ -44,7 +44,6 @@ jobs:
         with:
           java-version: '8'
           distribution: 'temurin'
-          cache: maven
           server-id: central
           server-username: MAVEN_USERNAME
           server-password: MAVEN_PASSWORD
@@ -99,6 +98,7 @@ jobs:
         uses: actions/setup-go@v7
         with:
           go-version: '^1.26'
+          cache: false
       - name: Release the tag
         working-directory: go
         run: |
