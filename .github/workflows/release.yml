@@ -209,7 +209,6 @@ jobs:
         uses: ruby/setup-ruby@v1
         with:
           ruby-version: '3.4'
-          working-directory: ruby
       - name: Download Changelog
         uses: actions/download-artifact@v8
         with:
