@@ -432,8 +432,8 @@ public class StdUriTemplate {
         } else {
             switch (substType) {
                 case STRING: return false;
-                case LIST: return ((List)value).isEmpty();
-                case MAP: return ((Map)value).isEmpty();
+                case LIST: return ((List)value).stream().allMatch(v -> v == null);
+                case MAP: return ((Map)value).values().stream().allMatch(v -> v == null);
                 default: return true;
             }
         }
@@ -515,6 +515,9 @@ public class StdUriTemplate {
     private static boolean addListValue(Operator operator, String token, List<Object> value, StringBuilder result, int maxChar, boolean composite) {
         boolean first = true;
         for (Object v: value) {
+            if (v == null) {
+                continue;
+            }
             if (first) {
                 addValue(operator, token, v, result, maxChar);
                 first = false;
@@ -539,6 +542,9 @@ public class StdUriTemplate {
         List<Map.Entry<String, Object>> entries = new ArrayList<>(value.entrySet());
         entries.sort((a, b) -> compareCodePoints(a.getKey(), b.getKey()));
         for (Map.Entry<String, Object> v : entries) {
+            if (v.getValue() == null) {
+                continue;
+            }
             if (composite) {
                 if (!first) {
                     addSeparator(operator, result);

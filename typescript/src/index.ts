@@ -379,9 +379,9 @@ export class StdUriTemplate {
         case SubstitutionType.STRING:
           return false;
         case SubstitutionType.LIST:
-          return value.length === 0;
+          return Array.from(value).every((v) => v === undefined || v === null);
         case SubstitutionType.MAP:
-          return Object.keys(value).length === 0;
+          return Object.values(value).every((v) => v === undefined || v === null);
         default:
           return true;
       }
@@ -481,6 +481,9 @@ export class StdUriTemplate {
   ): void {
     let first = true;
     for (const v of value) {
+      if (v === undefined || v === null) {
+        continue;
+      }
       if (first) {
         StdUriTemplate.addValue(operator, token, v, result, maxChar);
         first = false;
@@ -528,6 +531,9 @@ export class StdUriTemplate {
     }
     for (const key of Object.keys(value).sort(StdUriTemplate.compareCodePoints)) {
       const v = value[key];
+      if (v === undefined || v === null) {
+        continue;
+      }
       if (composite) {
         if (!first) {
           StdUriTemplate.addSeparator(operator, result);

@@ -304,9 +304,9 @@ class StdUriTemplate:
             if subst_type == _SubstitutionType.STRING:
                 return False
             elif subst_type == _SubstitutionType.LIST:
-                return len(value) == 0
+                return all(v is None for v in value)
             elif subst_type == _SubstitutionType.MAP:
-                return len(value) == 0
+                return all(v is None for v in value.values())
             else:
                 return True
 
@@ -402,6 +402,8 @@ class StdUriTemplate:
     ) -> None:
         first = True
         for v in value:
+            if v is None:
+                continue
             if first:
                 StdUriTemplate.__add_value(operator, token, v, result, max_char)
                 first = False
@@ -428,6 +430,8 @@ class StdUriTemplate:
         if max_char != -1:
             raise ValueError("Value trimming is not allowed on Maps")
         for k, v in sorted(value.items()):
+            if v is None:
+                continue
             if composite:
                 if not first:
                     StdUriTemplate.__add_separator(operator, result)
