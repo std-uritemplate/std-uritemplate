@@ -16,6 +16,14 @@ public class StdUriTemplateTest {
     }
 
     @Test
+    void loneSurrogateKeepsNextChar() {
+        HashMap<String, Object> substs = new HashMap<>();
+        substs.put("v", "x\uDC00y");
+        substs.put("w", "\uD800a");
+        assertEquals("x%3Fy,%3Fa", StdUriTemplate.expand("{v,w}", substs));
+    }
+
+    @Test
     void toDebug() {
         HashMap<String, Object> substs = new HashMap();
         HashMap<String, Object> value = new HashMap();
