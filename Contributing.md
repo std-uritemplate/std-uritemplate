@@ -60,10 +60,9 @@ A full release of all of the implementations is performed with:
 
 > Note: only include the version number e.g. 1.0.6, additional tags with the v prefix will be created automatically.
 
-### Go / Swift
+### Map key order
 
-In Go and Swift is not possible to deserialize JSON into a Map preserving the order of the elements ([reference](https://github.com/uri-templates/uritemplate-test/pull/58#issuecomment-1640029982)).
-For the moment, we decided to sort the keys to have predictable results.
+Every implementation expands map keys sorted in Unicode code point order (the order of their UTF-8 bytes), so the result does not depend on the map type: Go and Swift maps have no order, and JSON decoders do not always keep it ([reference](https://github.com/uri-templates/uritemplate-test/pull/58#issuecomment-1640029982)).
 
 
 ### Dart

@@ -395,7 +395,7 @@ module StdUriTemplate
     first = true
     raise ArgumentError, 'Value trimming is not allowed on Maps' if max_char != -1
 
-    value.each do |key, val|
+    value.sort_by { |key, _| key.to_s }.each do |key, val|
       if composite
         add_separator(operator, result) unless first
         add_value_element(operator, token, key.to_s, result, max_char)

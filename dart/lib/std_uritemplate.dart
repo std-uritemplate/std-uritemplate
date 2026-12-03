@@ -303,6 +303,24 @@ class StdUriTemplate {
     }
   }
 
+  // code point order: a surrogate (U+10000 and up) sorts after any other unit
+  static int _compareCodePoints(String a, String b) {
+    final n = min(a.length, b.length);
+    for (var i = 0; i < n; i++) {
+      final x = a.codeUnitAt(i);
+      final y = b.codeUnitAt(i);
+      if (x != y) {
+        final xs = x >= 0xD800 && x <= 0xDFFF;
+        final ys = y >= 0xD800 && y <= 0xDFFF;
+        if (xs != ys) {
+          return xs ? 1 : -1;
+        }
+        return x - y;
+      }
+    }
+    return a.length - b.length;
+  }
+
   static bool _isReserved(String c) {
     switch (c) {
       case ':':
@@ -559,7 +577,9 @@ class StdUriTemplate {
     if (maxChar != -1) {
       throw ArgumentError('Value trimming is not allowed on Maps');
     }
-    for (final MapEntry(key: k, value: v) in value.entries) {
+    final entries = value.entries.toList()
+      ..sort((a, b) => _compareCodePoints(a.key, b.key));
+    for (final MapEntry(key: k, value: v) in entries) {
       if (composite) {
         if (!first) {
           _addSeparator(operator, result);

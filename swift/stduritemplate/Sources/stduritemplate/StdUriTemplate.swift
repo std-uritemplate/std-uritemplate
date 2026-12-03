@@ -427,7 +427,7 @@ public class StdUriTemplate {
         }
         // workaround to make Map ordering not random
         // https://github.com/uri-templates/uritemplate-test/pull/58#issuecomment-1640029982
-        for (k, v) in value.sorted( by: { $0.0 < $1.0 }) {
+        for (k, v) in value.sorted( by: { $0.0.unicodeScalars.lexicographicallyPrecedes($1.0.unicodeScalars) }) {
             if composite {
                 if !first {
                     addSeparator(op, &result)

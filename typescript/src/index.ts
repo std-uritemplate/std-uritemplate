@@ -496,6 +496,24 @@ export class StdUriTemplate {
     }
   }
 
+  private static compareCodePoints(a: string, b: string): number {
+    const n = Math.min(a.length, b.length);
+    for (let i = 0; i < n; i++) {
+      const x = a.charCodeAt(i);
+      const y = b.charCodeAt(i);
+      if (x !== y) {
+        const xSurrogate = x >= 0xd800 && x <= 0xdfff;
+        const ySurrogate = y >= 0xd800 && y <= 0xdfff;
+        // a surrogate starts a code point >= U+10000, above any BMP unit
+        if (xSurrogate !== ySurrogate) {
+          return xSurrogate ? 1 : -1;
+        }
+        return x - y;
+      }
+    }
+    return a.length - b.length;
+  }
+
   private static addMapValue(
     operator: Operator | null,
     token: string,
@@ -508,7 +526,7 @@ export class StdUriTemplate {
     if (maxChar !== -1) {
       throw new Error('Value trimming is not allowed on Maps');
     }
-    for (const key of Object.keys(value)) {
+    for (const key of Object.keys(value).sort(StdUriTemplate.compareCodePoints)) {
       const v = value[key];
       if (composite) {
         if (!first) {
