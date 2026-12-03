@@ -70,6 +70,8 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: 24
+          cache: npm
+          cache-dependency-path: typescript/package-lock.json
           registry-url: 'https://registry.npmjs.org'
       - name: Download Changelog
         uses: actions/download-artifact@v8
@@ -99,6 +101,9 @@ jobs:
         uses: actions/setup-go@v7
         with:
           go-version: '^1.26'
+          cache-dependency-path: |
+            go/**/go.mod
+            go/**/go.sum
       - name: Release the tag
         working-directory: go
         run: |
@@ -153,6 +158,8 @@ jobs:
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 11
+          cache: true
+          cache-dependency-path: csharp/Std.UriTemplate.csproj
       - name: Download Changelog
         uses: actions/download-artifact@v8
         with:
@@ -209,6 +216,8 @@ jobs:
         uses: ruby/setup-ruby@v1
         with:
           ruby-version: '3.4'
+          bundler-cache: true
+          working-directory: ruby
       - name: Download Changelog
         uses: actions/download-artifact@v8
         with:

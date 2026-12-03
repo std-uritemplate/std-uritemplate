@@ -31,6 +31,8 @@ jobs:
         with:
           java-version: "8"
           distribution: "temurin"
+          cache: maven
+          cache-dependency-path: java/test.java
       - name: Java - Install jbang
         uses: jbangdev/setup-jbang@v0.1.1
       - name: Python - Install Poetry
@@ -41,18 +43,27 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: 24
+          cache: npm
+          cache-dependency-path: typescript/package-lock.json
       - name: Go - Setup Go
         uses: actions/setup-go@v7
         with:
           go-version: '^1.26'
+          cache-dependency-path: |
+            go/**/go.mod
+            go/**/go.sum
       - name: C# - Setup .NET
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 11
+          cache: true
+          cache-dependency-path: csharp/**/*.csproj
       - name: Ruby - Setup Ruby
         uses: ruby/setup-ruby@v1
         with:
           ruby-version: '3.4'
+          bundler-cache: true
+          working-directory: ruby
       - name: PHP - Setup PHP
         uses: shivammathur/setup-php@v2
         with:
