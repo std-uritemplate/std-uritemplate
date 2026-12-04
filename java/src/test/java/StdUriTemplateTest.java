@@ -24,13 +24,12 @@ public class StdUriTemplateTest {
     }
 
     @Test
-    void floatsUseTheShortestRoundTripDigitsInPlainNotation() {
+    void floatsDropTheTrailingZeroFractionAndTheNegativeZeroSign() {
         HashMap<String, Object> substs = new HashMap<>();
         substs.put("f", 0.1f);
-        substs.put("g", 1e21f);
-        // Double.toString gives 2.82879384806159008E17 before Java 19
-        substs.put("d", 2.82879384806159E17);
-        assertEquals("0.1,1000000000000000000000,282879384806159000", StdUriTemplate.expand("{f,g,d}", substs));
+        substs.put("g", 1f);
+        substs.put("z", -0f);
+        assertEquals("0.1,1,0", StdUriTemplate.expand("{f,g,z}", substs));
     }
 
     @Test

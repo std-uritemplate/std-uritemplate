@@ -1,9 +1,6 @@
 package io.github.stduritemplate;
 
 import java.io.UnsupportedEncodingException;
-import java.math.BigDecimal;
-import java.math.MathContext;
-import java.math.RoundingMode;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -457,49 +454,18 @@ public class StdUriTemplate {
     private static String convertNativeTypes(Object value) {
         if (value instanceof String) {
             return (String)value;
+        } else if (value instanceof Float || value instanceof Double) {
+            if (((Number) value).doubleValue() == 0) {
+                return "0";
+            }
+            String result = value.toString();
+            return result.endsWith(".0") ? result.substring(0, result.length() - 2) : result;
         } else if (value instanceof Boolean ||
             value instanceof Integer ||
             value instanceof Long) {
             return value.toString();
-        } else if (value instanceof Float) {
-            float number = (Float) value;
-            if (Float.isNaN(number) || Float.isInfinite(number)) {
-                return value.toString();
-            }
-            return formatDecimal(number, 9, true);
-        } else if (value instanceof Double) {
-            double number = (Double) value;
-            if (Double.isNaN(number) || Double.isInfinite(number)) {
-                return value.toString();
-            }
-            return formatDecimal(number, 17, false);
         }
         throw new IllegalArgumentException("Illegal class passed as substitution, found " + value.getClass());
-    }
-
-    // Shortest decimal that round-trips (the closest one, ties to even), without an exponent; -0 is written 0.
-    // Double.toString is not always the shortest before Java 19, so the digits are computed from the exact value.
-    private static String formatDecimal(double value, int maxDigits, boolean singlePrecision) {
-        if (value == 0) {
-            return "0";
-        }
-        BigDecimal exact = new BigDecimal(value);
-        for (int digits = 1; digits <= maxDigits; digits++) {
-            BigDecimal nearest = exact.round(new MathContext(digits, RoundingMode.HALF_EVEN));
-            if (roundTrips(nearest, value, singlePrecision)) {
-                return nearest.stripTrailingZeros().toPlainString();
-            }
-            RoundingMode otherSide = nearest.compareTo(exact) < 0 ? RoundingMode.CEILING : RoundingMode.FLOOR;
-            BigDecimal other = exact.round(new MathContext(digits, otherSide));
-            if (roundTrips(other, value, singlePrecision)) {
-                return other.stripTrailingZeros().toPlainString();
-            }
-        }
-        return exact.stripTrailingZeros().toPlainString();
-    }
-
-    private static boolean roundTrips(BigDecimal candidate, double value, boolean singlePrecision) {
-        return singlePrecision ? candidate.floatValue() == (float) value : candidate.doubleValue() == value;
     }
 
     // returns true if expansion happened
