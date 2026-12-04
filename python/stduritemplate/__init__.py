@@ -1,4 +1,6 @@
+import math
 import urllib.parse
+from decimal import Decimal
 from typing import Any, Dict, List
 from enum import Enum
 
@@ -325,10 +327,21 @@ class StdUriTemplate:
             return value
         if isinstance(value, (bool)):
             return str(value).lower()
-        elif isinstance(value, (int, float)):
+        elif isinstance(value, int):
             return str(value)
+        elif isinstance(value, float):
+            return StdUriTemplate.__format_float(value)
         else:
             raise ValueError(f"Illegal class passed as substitution: {value}")
+
+    @staticmethod
+    def __format_float(value: float) -> str:
+        # Shortest round-trip digits, written without an exponent; -0.0 is written 0.
+        if not math.isfinite(value):
+            return str(value)
+        if value == 0:
+            return "0"
+        return format(Decimal(repr(value)).normalize(), "f")
 
     @staticmethod
     def __is_hex_digit(c: str) -> bool:
