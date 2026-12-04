@@ -434,11 +434,51 @@ class StdUriTemplate {
   }
 
   static String _convertNativeTypes(Object? value) {
-    if (value is bool || value is String || value is num) {
+    if (value is double) {
+      return _formatDouble(value);
+    } else if (value is bool || value is String || value is num) {
       return value.toString();
     } else {
       throw ArgumentError('Illegal class passed as substitution: ${value.runtimeType.toString()}', 'value');
     }
+  }
+
+  // Shortest round-trip digits, written without an exponent; -0.0 is written 0.
+  static String _formatDouble(double value) {
+    if (!value.isFinite) {
+      return value.toString();
+    }
+    if (value == 0) {
+      return '0';
+    }
+    final negative = value.isNegative;
+    final text = value.toString();
+    final unsigned = negative ? text.substring(1) : text;
+    final exponentIndex = unsigned.toLowerCase().indexOf('e');
+    final mantissa = exponentIndex >= 0 ? unsigned.substring(0, exponentIndex) : unsigned;
+    final exponent = exponentIndex >= 0 ? int.parse(unsigned.substring(exponentIndex + 1).replaceFirst('+', '')) : 0;
+    final dot = mantissa.indexOf('.');
+    var digits = dot >= 0 ? mantissa.substring(0, dot) + mantissa.substring(dot + 1) : mantissa;
+    var point = (dot >= 0 ? dot : mantissa.length) + exponent;
+    var start = 0;
+    while (start < digits.length && digits[start] == '0') {
+      start++;
+    }
+    var end = digits.length;
+    while (end > start && digits[end - 1] == '0') {
+      end--;
+    }
+    digits = digits.substring(start, end);
+    point -= start;
+    String plain;
+    if (point <= 0) {
+      plain = '0.${'0' * -point}$digits';
+    } else if (point >= digits.length) {
+      plain = digits + '0' * (point - digits.length);
+    } else {
+      plain = '${digits.substring(0, point)}.${digits.substring(point)}';
+    }
+    return negative ? '-$plain' : plain;
   }
 
   static bool _isHexDigit(String c) {
