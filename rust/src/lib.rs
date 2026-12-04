@@ -430,87 +430,17 @@ fn convert_native_types(value: &Value) -> Result<Cow<'_, str>, StdUriTemplateErr
         Value::String(s) => Ok(Cow::Borrowed(s)),
         Value::Bool(b) => Ok(Cow::Owned(b.to_string())),
         Value::Integer(i) => Ok(Cow::Owned(i.to_string())),
-        Value::Float(f) => Ok(Cow::Owned(format_float(*f))),
+        Value::Float(f) => {
+            if *f == (*f as i64) as f64 && f.is_finite() {
+                Ok(Cow::Owned((*f as i64).to_string()))
+            } else {
+                Ok(Cow::Owned(f.to_string()))
+            }
+        }
         Value::List(_) | Value::Map(_) => Err(StdUriTemplateError::new(format!(
             "Illegal class passed as substitution, found {:?}",
             value
         ))),
-    }
-}
-
-// Shortest decimal that round-trips (the closest one, ties to even), without an exponent; -0.0 is written 0.
-fn format_float(f: f64) -> String {
-    if !f.is_finite() {
-        return f.to_string();
-    }
-    if f == 0.0 {
-        return "0".to_string();
-    }
-    // `{:e}` gives the shortest round-trip digits, but an exact tie between two of them is not resolved to even.
-    let shortest = format!("{:e}", f.abs());
-    let (mantissa, exponent) = shortest.split_once('e').unwrap_or((&shortest, "0"));
-    let mut digits: Vec<u8> = mantissa.bytes().filter(|b| *b != b'.').collect();
-    let mut exponent: i32 = exponent.parse().unwrap_or(0);
-    let next_digit = format!("{:.*e}", digits.len(), f.abs());
-    if next_digit.split('e').next().map(|m| m.ends_with('5')) != Some(true) {
-        return plain_notation(f < 0.0, digits, exponent);
-    }
-    let exact = format!("{:.*e}", digits.len() + 800, f.abs());
-    let exact_digits: Vec<u8> = exact
-        .split('e')
-        .next()
-        .unwrap_or("")
-        .bytes()
-        .filter(|b| *b != b'.')
-        .collect();
-    let tie = exact_digits.get(digits.len()) == Some(&b'5')
-        && exact_digits[digits.len() + 1..].iter().all(|b| *b == b'0');
-    if tie {
-        digits = exact_digits[..digits.len()].to_vec();
-        exponent = exact
-            .split_once('e')
-            .and_then(|(_, e)| e.parse().ok())
-            .unwrap_or(exponent);
-        if (digits[digits.len() - 1] - b'0') % 2 == 1 {
-            let mut i = digits.len();
-            loop {
-                i -= 1;
-                if digits[i] == b'9' {
-                    digits[i] = b'0';
-                    if i == 0 {
-                        digits.insert(0, b'1');
-                        digits.pop();
-                        exponent += 1;
-                        break;
-                    }
-                } else {
-                    digits[i] += 1;
-                    break;
-                }
-            }
-        }
-    }
-    plain_notation(f < 0.0, digits, exponent)
-}
-
-fn plain_notation(negative: bool, mut digits: Vec<u8>, exponent: i32) -> String {
-    while digits.len() > 1 && digits[digits.len() - 1] == b'0' {
-        digits.pop();
-    }
-    let digits = String::from_utf8(digits).unwrap_or_default();
-    let point = exponent + 1;
-    let len = digits.len() as i32;
-    let plain = if point <= 0 {
-        format!("0.{}{}", "0".repeat((-point) as usize), digits)
-    } else if point >= len {
-        format!("{}{}", digits, "0".repeat((point - len) as usize))
-    } else {
-        format!("{}.{}", &digits[..point as usize], &digits[point as usize..])
-    };
-    if negative {
-        format!("-{}", plain)
-    } else {
-        plain
     }
 }
 
