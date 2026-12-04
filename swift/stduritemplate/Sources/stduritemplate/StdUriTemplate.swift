@@ -335,13 +335,51 @@ public class StdUriTemplate {
             return String(intValue)
         } else if let longValue = value as? Int64 {
             return String(longValue)
-        } else if let floatValue = value as? Float {
-            return String(floatValue)
+        } else if let floatValue = value as? Float, type(of: value) == Float.self {
+            return floatValue == 0 ? "0" : formatDecimal(floatValue.description)
+        } else if let decimalValue = value as? NSDecimalNumber, let doubleValue = Double(decimalValue.stringValue) {
+            // NSDecimalNumber.doubleValue can be off by one unit in the last place, the decimal string is exact
+            return doubleValue == 0 ? "0" : formatDecimal(doubleValue.description)
         } else if let doubleValue = value as? Double {
-            return String(doubleValue)
+            return doubleValue == 0 ? "0" : formatDecimal(doubleValue.description)
         } else {
             throw NSError(domain: "IllegalArgumentException", code: 0, userInfo: [NSLocalizedDescriptionKey: "Illegal class passed as substitution, found: \(value)"])
         }
+    }
+
+    // Rewrites the shortest round-trip description of a nonzero float without an exponent; nan and inf are kept.
+    private static func formatDecimal(_ number: String) -> String {
+        guard let first = number.first, first == "-" || first.isNumber else {
+            return number
+        }
+        let negative = first == "-"
+        let unsigned = negative ? String(number.dropFirst()) : number
+        let parts = unsigned.split(whereSeparator: { $0 == "e" || $0 == "E" }).map(String.init)
+        let mantissa = parts[0]
+        let exponent = parts.count > 1 ? Int(parts[1].replacingOccurrences(of: "+", with: "")) ?? 0 : 0
+        let mantissaParts = mantissa.split(separator: ".", omittingEmptySubsequences: false).map(String.init)
+        let integerPart = mantissaParts[0]
+        var digits = integerPart + (mantissaParts.count > 1 ? mantissaParts[1] : "")
+        var point = integerPart.count + exponent
+        let leadingZeros = digits.prefix(while: { $0 == "0" }).count
+        digits = String(digits.dropFirst(leadingZeros))
+        point -= leadingZeros
+        while digits.last == "0" {
+            digits.removeLast()
+        }
+        if digits.isEmpty {
+            return "0"
+        }
+        let plain: String
+        if point <= 0 {
+            plain = "0." + String(repeating: "0", count: -point) + digits
+        } else if point >= digits.count {
+            plain = digits + String(repeating: "0", count: point - digits.count)
+        } else {
+            let index = digits.index(digits.startIndex, offsetBy: point)
+            plain = String(digits[..<index]) + "." + String(digits[index...])
+        }
+        return negative ? "-" + plain : plain
     }
     
     private static func checkVarname(_ token: String, _ col: Int) throws {

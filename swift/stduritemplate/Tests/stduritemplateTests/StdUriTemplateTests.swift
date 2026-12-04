@@ -11,4 +11,9 @@ final class StdUriTemplateTests: XCTestCase {
         XCTAssertEqual(try StdUriTemplate.expand("{?m*}", substitutions: ["m": ["a": "b"]]), "?a=b")
         XCTAssertThrowsError(try StdUriTemplate.expand("{?m*}", substitutions: ["m": [1: "b"]]))
     }
+
+    func testExpandsFloat() throws {
+        let result = try StdUriTemplate.expand("{f,g}", substitutions: ["f": Float(0.1), "g": Float(1e21)])
+        XCTAssertEqual(result, "0.1,1000000000000000000000")
+    }
 }
