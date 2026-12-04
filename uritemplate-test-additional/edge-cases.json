@@ -862,5 +862,20 @@
       ["/{a}/{b}{?list*}{&map*}", "/x/y?list=1&list=2&k=v"],
       ["{?q}{&q}", "?q=x&q=x"]
     ]
+  },
+  "Map keys: leading NUL": {
+    "variables": {
+      "v": {
+        "\u0000": "a"
+      },
+      "n": {
+        "\u0000": null
+      }
+    },
+    "testcases": [
+      ["{v}", "%00,a"],
+      ["{v*}", "%00=a"],
+      ["{n*}", ""]
+    ]
   }
 }
