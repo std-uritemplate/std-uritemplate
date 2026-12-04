@@ -1,0 +1,15 @@
+{
+  "Whitespace at the ends of the template is kept": {
+    "variables": {
+      "a": "1"
+    },
+    "testcases": [
+      [" {a}", " 1"],
+      ["{a} ", "1 "],
+      ["\t{a}\t", "\t1\t"],
+      ["  ", "  "],
+      ["{a}\u3000", "1%E3%80%80"],
+      ["\u00a0{a}", "%C2%A01"]
+    ]
+  }
+}

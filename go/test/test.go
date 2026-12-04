@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
-	"strings"
 
 	stduritemplate "github.com/std-uritemplate/std-uritemplate/go/v2"
 )
@@ -40,7 +39,7 @@ func readFile(filename string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return strings.TrimSpace(string(content)), nil
+	return string(content), nil
 }
 
 func readJSONFile(filename string) (map[string]interface{}, error) {

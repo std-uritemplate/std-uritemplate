@@ -28,7 +28,6 @@ try {
 
 try {
     $template = file_get_contents($template_file);
-    $template = trim($template);
 } catch (FileNotFoundException $e) {
     fwrite(STDERR, "File '$template_file' not found.\n");
     exit(1);

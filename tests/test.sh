@@ -39,7 +39,7 @@ for SPEC_FILE in $(find "${SCRIPT_DIR}/../uritemplate-test" "${SCRIPT_DIR}/../ur
 
     jq -rc ".[\"${LEVEL_KEY}\"].testcases[]" ${SPEC_FILE} | while read -r testcase; do
       TEMPLATE=$(printf '%s' "${testcase}" | jq -rc '.[0]')
-      printf '%s\n' "${TEMPLATE}" > ${SCRIPT_DIR}/template.txt
+      printf '%s' "${TEMPLATE}" > ${SCRIPT_DIR}/template.txt
 
       POSSIBLE_RESULTS=$(printf '%s' "${testcase}" | jq -rc '.[1] | if type=="string" then [.] else if type=="boolean" then [.] else . end end')
       printf '%s\n' "${POSSIBLE_RESULTS}" > ${SCRIPT_DIR}/possible-results.json
