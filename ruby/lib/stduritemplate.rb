@@ -307,11 +307,38 @@ module StdUriTemplate
   end
 
   def self.convert_native_types(value)
-    if ([Integer, Float, String].any? { |type| value.is_a?(type) }) || ([true, false].include? value)
+    if value.is_a?(Float)
+      format_float(value)
+    elsif ([Integer, String].any? { |type| value.is_a?(type) }) || ([true, false].include? value)
       value.to_s
     else
       raise ArgumentError, "Illegal class passed as substitution, found #{value.class}"
     end
+  end
+
+  # Shortest round-trip digits, written without an exponent; -0.0 is written 0.
+  def self.format_float(value)
+    return value.to_s unless value.finite?
+    return '0' if value.zero?
+
+    negative = value.negative?
+    mantissa, exponent = value.to_s.delete_prefix('-').downcase.split('e')
+    integer_part, fraction_part = mantissa.split('.')
+    fraction_part ||= ''
+    digits = integer_part + fraction_part
+    point = integer_part.length + exponent.to_i
+    leading_zeros = digits.each_char.take_while { |c| c == '0' }.length
+    point -= leading_zeros
+    digits = digits[leading_zeros..]
+    digits = digits.chop while digits.end_with?('0')
+    plain = if point <= 0
+              "0.#{'0' * -point}#{digits}"
+            elsif point >= digits.length
+              digits + ('0' * (point - digits.length))
+            else
+              "#{digits[0, point]}.#{digits[point..]}"
+            end
+    negative ? "-#{plain}" : plain
   end
 
   def self.hex_digit?(c)
