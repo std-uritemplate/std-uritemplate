@@ -125,14 +125,7 @@
 {"id": "I05", "template": "{v}", "vars": {"v": 2147483648}}
 {"id": "I06", "template": "{v}", "vars": {"v": 9007199254740993}}
 {"id": "I07", "template": "{v}", "vars": {"v": 12345678901234567890}}
-{"id": "I08", "template": "{v}", "vars": {"v": 1.0}}
-{"id": "I09", "template": "{v}", "vars": {"v": 1.5}}
-{"id": "I10", "template": "{v}", "vars": {"v": 0.1}}
-{"id": "I11", "template": "{v}", "vars": {"v": 1e+21}}
-{"id": "I12", "template": "{v}", "vars": {"v": 1e-07}}
-{"id": "I13", "template": "{v}", "vars": {"v": 1000.0}}
 {"id": "I14", "template": "{v}", "vars": {"v": 0}}
-{"id": "I15", "template": "{v}", "vars": {"v": -0.0}}
 {"id": "I16", "template": "{v}", "vars": {"v": -42}}
 {"id": "I17", "template": "{v}", "vars": {"v": 0}}
 {"id": "I18", "template": "{+v}", "vars": {"v": 1000000}}

@@ -117,6 +117,6 @@ Procedure, the same day the run goes red:
  lambda t, v: re.search(r"\{[+#./;?&]?0[,}:*]", t)),
 
 # shared by all implementations, matched on the values
-(None, "number formatting is implementation-defined (floats, integers >= 1e6)",
- lambda t, v: any(isinstance(x, float) or (isinstance(x, int) and abs(x) >= 10 ** 6) for x in walk(v))),
+(None, "integer formatting outside RFC 8259's interoperable range is implementation-defined",
+ lambda t, v: any(isinstance(x, int) and not isinstance(x, bool) and abs(x) > 2 ** 53 - 1 for x in walk(v))),
 ```

@@ -56,7 +56,7 @@ LITERAL: /[A-Za-z0-9\-._~!$&'()*+,;=:@\/?#%\[\]]{1,6}/
 TOKENS = list("abcxyz019-._~!*'():/?#[]@$&+,;= \"<>\\^`{|}\t\n\x00\x7fé中🌉\u0085￿﷐ ́️‍١２") \
     + ["%41", "%C3%A9", "%C3", "%2f", "%80", "%zz", "%4", "%+1", "%"]
 NUMBERS = [0, 1, -1, 42, 100000, 1000000, 1234567, 2 ** 31, 2 ** 53 + 1, 2 ** 64,
-           0.1, 1.0, 1.5, -0.0, 1e21, 1e-7, 1e3]
+           0.1, 1.0, 1.5, -0.0, 1e21, 1e-7, 1e3, 0.30000000000000004, 562949953421312.25, -2.5e-10, 1.5e300]
 
 text = st.lists(st.sampled_from(TOKENS), max_size=6).map("".join)
 scalar = st.one_of(text, st.sampled_from(NUMBERS), st.booleans(), st.none())
@@ -91,8 +91,8 @@ def texts(v):
 KNOWN = [
     (None, "harnesses trim the template file differently (leading/trailing whitespace incl. Unicode, NUL)",
      lambda t, v: t != t.strip().strip("\x00")),
-    (None, "number formatting is implementation-defined (floats, integers outside RFC 8259's interoperable range)",
-     lambda t, v: any(isinstance(x, float) or (isinstance(x, int) and not isinstance(x, bool) and abs(x) > 2 ** 53 - 1) for x in walk(v))),
+    (None, "integer formatting outside RFC 8259's interoperable range is implementation-defined",
+     lambda t, v: any(isinstance(x, int) and not isinstance(x, bool) and abs(x) > 2 ** 53 - 1 for x in walk(v))),
 ]
 
 
