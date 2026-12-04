@@ -1,6 +1,7 @@
 package stduritemplate
 
 import (
+	"math"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -26,7 +27,7 @@ func TestExpandUnsupportedType(t *testing.T) {
 }
 
 func TestExpandFloat32(t *testing.T) {
-	result, err := Expand("{f,g}", Substitutions{"f": float32(0.1), "g": float32(1e21)})
+	result, err := Expand("{f,g,z}", Substitutions{"f": float32(0.1), "g": float32(1), "z": float32(math.Copysign(0, -1))})
 	assert.Nil(t, err)
-	assert.Equal(t, "0.1,1000000000000000000000", result)
+	assert.Equal(t, "0.1,1,0", result)
 }

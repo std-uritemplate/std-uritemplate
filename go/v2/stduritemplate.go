@@ -613,22 +613,20 @@ func convertNativeMap(value any) (map[string]string, error) {
 func convertNativeTypes(value any) (string, error) {
 	switch v := value.(type) {
 	case float32:
-		return formatFloat(float64(v), 32), nil
+		if v == 0 {
+			return "0", nil
+		}
+		return strconv.FormatFloat(float64(v), 'f', -1, 32), nil
 	case float64:
-		return formatFloat(v, 64), nil
+		if v == 0 {
+			return "0", nil
+		}
+		return strconv.FormatFloat(v, 'f', -1, 64), nil
 	case string, int, int8, int16, int32, int64, bool:
 		return fmt.Sprintf("%v", value), nil
 	default:
 		return "", fmt.Errorf("unrecognized type: %s", value)
 	}
-}
-
-// formatFloat writes the shortest decimal that round-trips at bitSize, without an exponent; -0 is written 0.
-func formatFloat(value float64, bitSize int) string {
-	if value == 0 {
-		return "0"
-	}
-	return strconv.FormatFloat(value, 'f', -1, bitSize)
 }
 
 func expandToken(
