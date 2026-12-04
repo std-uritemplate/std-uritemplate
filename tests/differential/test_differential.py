@@ -89,8 +89,6 @@ def texts(v):
 # Known divergences: (implementations or None for all, reason, predicate(template, variables)).
 # Remove an entry when the corresponding fix lands; Hypothesis then explores that area.
 KNOWN = [
-    (None, "harnesses trim the template file differently (leading/trailing whitespace incl. Unicode, NUL)",
-     lambda t, v: t != t.strip().strip("\x00")),
     (None, "number formatting is implementation-defined (floats, integers outside RFC 8259's interoperable range)",
      lambda t, v: any(isinstance(x, float) or (isinstance(x, int) and not isinstance(x, bool) and abs(x) > 2 ** 53 - 1) for x in walk(v))),
 ]

@@ -20,7 +20,7 @@ except json.JSONDecodeError as e:
 
 try:
     with open(template_file, "r") as file:
-        template = file.read().strip()
+        template = file.read()
 except FileNotFoundError:
     sys.stderr.write(f"File '{template_file}' not found.\n")
     sys.exit(1)

@@ -46,7 +46,7 @@ fn main() {
     }
 
     let template = match fs::read_to_string(&args[1]) {
-        Ok(t) => t.trim().to_string(),
+        Ok(t) => t,
         Err(e) => {
             eprintln!("File '{}' not found: {}", args[1], e);
             process::exit(1);

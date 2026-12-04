@@ -8,7 +8,7 @@ const dataFile = process.argv[3];
 try {
   const data = JSON.parse(fs.readFileSync(dataFile, 'utf8'));
 
-  const template = fs.readFileSync(templateFile, 'utf8').trim();
+  const template = fs.readFileSync(templateFile, 'utf8');
 
   try {
     const result = StdUriTemplate.expand(template, data);

@@ -18,7 +18,7 @@ rescue JSON::ParserError => e
 end
 
 begin
-  template = File.read(template_file).strip
+  template = File.read(template_file)
 rescue Errno::ENOENT
   $stderr.puts("File '#{template_file}' not found.")
   exit(1)

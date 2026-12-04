@@ -26,7 +26,7 @@ Future<void> main(List<String> args) async {
 
   final String template;
   try {
-    template = File(templateFile).readAsStringSync().trim();
+    template = File(templateFile).readAsStringSync();
   } catch (e, stack) {
     stderr.write('Error loading template file: $e\n$stack\n');
     exit(1);

@@ -18,7 +18,7 @@ const dataFile = process.argv[3];
 
 const data = JSON.parse(fs.readFileSync(dataFile, 'utf8'));
 
-const template = fs.readFileSync(templateFile, 'utf8').trim();
+const template = fs.readFileSync(templateFile, 'utf8');
 
 try {
   (async ()=>{
