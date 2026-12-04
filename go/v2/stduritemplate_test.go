@@ -24,3 +24,9 @@ func TestExpandUnsupportedType(t *testing.T) {
 		assert.Error(t, err, "%T", value)
 	}
 }
+
+func TestExpandFloat32(t *testing.T) {
+	result, err := Expand("{f,g}", Substitutions{"f": float32(0.1), "g": float32(1e21)})
+	assert.Nil(t, err)
+	assert.Equal(t, "0.1,1000000000000000000000", result)
+}
