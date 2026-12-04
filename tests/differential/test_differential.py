@@ -91,8 +91,8 @@ def texts(v):
 KNOWN = [
     (None, "harnesses trim the template file differently (leading/trailing whitespace incl. Unicode, NUL)",
      lambda t, v: t != t.strip().strip("\x00")),
-    (None, "number formatting is implementation-defined (floats, integers >= 1e6)",
-     lambda t, v: any(isinstance(x, float) or (isinstance(x, int) and not isinstance(x, bool) and abs(x) >= 10 ** 6) for x in walk(v))),
+    (None, "number formatting is implementation-defined (floats, integers outside RFC 8259's interoperable range)",
+     lambda t, v: any(isinstance(x, float) or (isinstance(x, int) and not isinstance(x, bool) and abs(x) > 2 ** 53 - 1) for x in walk(v))),
 ]
 
 
