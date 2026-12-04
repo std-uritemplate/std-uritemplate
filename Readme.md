@@ -269,6 +269,7 @@ We have a set of design decisions to guide:
 - performance until they compromise readability
 - one implementation per ecosystem/runtime (e.g. 1 implementation in Java and no Kotlin/Scala/Closure, 1 in TS that will serve JS as well etc.)
 - substitutions will be performed only for primitive types
+- floating-point numbers are expanded as the shortest decimal that round-trips (the closest one, ties to even), without an exponent; `-0.0` is expanded as `0` (e.g. `1.0` → `1`, `1e21` → `1000000000000000000000`, `1e-7` → `0.0000001`)
 - map keys are expanded in Unicode code point order
 
 ## API
