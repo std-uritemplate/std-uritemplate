@@ -397,11 +397,60 @@ export class StdUriTemplate {
   private static convertNativeTypes(value: any): string {
     if (typeof value === 'string') {
       return value;
-    } else if (typeof value === 'number' || typeof value === 'boolean') {
+    } else if (typeof value === 'number') {
+      return StdUriTemplate.formatNumber(value);
+    } else if (typeof value === 'boolean') {
       return value.toString();
     } else {
       throw new Error(`Illegal class passed as substitution, found ${typeof value}`);
     }
+  }
+
+  // Shortest round-trip digits, written without an exponent; -0 is written 0.
+  private static formatNumber(value: number): string {
+    if (!Number.isFinite(value)) {
+      return value.toString();
+    }
+    if (value === 0) {
+      return '0';
+    }
+    return StdUriTemplate.toPlainNotation(value.toString());
+  }
+
+  private static toPlainNotation(number: string): string {
+    const negative = number.startsWith('-');
+    let mantissa = negative ? number.substring(1) : number;
+    let exponent = 0;
+    const exponentIndex = Math.max(mantissa.indexOf('e'), mantissa.indexOf('E'));
+    if (exponentIndex >= 0) {
+      exponent = parseInt(mantissa.substring(exponentIndex + 1), 10);
+      mantissa = mantissa.substring(0, exponentIndex);
+    }
+    const dotIndex = mantissa.indexOf('.');
+    let digits = dotIndex >= 0 ? mantissa.substring(0, dotIndex) + mantissa.substring(dotIndex + 1) : mantissa;
+    let point = (dotIndex >= 0 ? dotIndex : mantissa.length) + exponent;
+    let start = 0;
+    while (start < digits.length && digits[start] === '0') {
+      start++;
+    }
+    let end = digits.length;
+    while (end > start && digits[end - 1] === '0') {
+      end--;
+    }
+    digits = digits.substring(start, end);
+    point -= start;
+    if (digits.length === 0) {
+      return '0';
+    }
+    let plain: string;
+    if (point <= 0) {
+      plain = '0.' + '0'.repeat(-point) + digits;
+    } else if (point >= digits.length) {
+      plain = digits + '0'.repeat(point - digits.length);
+    } else {
+      plain = digits.substring(0, point) + '.' + digits.substring(point);
+    }
+    return negative ? '-' + plain : plain;
   }
 
   private static isHexDigit(c: string): boolean {
