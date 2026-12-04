@@ -482,58 +482,17 @@ class StdUriTemplate {
                 return "false";
             }
         } else if (is_float($value)) {
-            return self::formatFloat($value);
+            if ($value == 0) {
+                return "0";
+            }
+            // var_export uses serialize_precision (-1 by default: shortest round-trip), unlike (string) which uses precision
+            $result = var_export($value, true);
+            return substr($result, -2) === '.0' ? substr($result, 0, -2) : $result;
         } else if (is_string($value) || is_int($value)) {
             return (string)$value;
         } else {
             throw new InvalidArgumentException("Illegal class passed as substitution: " . gettype($value));
         }
-    }
-
-    /**
-     * Shortest round-trip digits, written without an exponent; -0.0 is written 0.
-     * (string) depends on the precision ini setting, so the shortest form is taken from var_export
-     * with serialize_precision set to -1.
-     *
-     * @param float $value
-     * @return string
-     */
-    private static function formatFloat(float $value): string {
-        if (is_nan($value) || is_infinite($value)) {
-            return (string)$value;
-        }
-        if ($value == 0) {
-            return "0";
-        }
-        $previous = ini_set('serialize_precision', '-1');
-        try {
-            $number = var_export($value, true);
-        } finally {
-            if ($previous !== false) {
-                ini_set('serialize_precision', $previous);
-            }
-        }
-        $negative = $number[0] === '-';
-        if ($negative) {
-            $number = substr($number, 1);
-        }
-        $exponentIndex = stripos($number, 'e');
-        $mantissa = $exponentIndex === false ? $number : substr($number, 0, $exponentIndex);
-        $exponent = $exponentIndex === false ? 0 : (int)substr($number, $exponentIndex + 1);
-        $dot = strpos($mantissa, '.');
-        $digits = $dot === false ? $mantissa : substr($mantissa, 0, $dot) . substr($mantissa, $dot + 1);
-        $point = ($dot === false ? strlen($mantissa) : $dot) + $exponent;
-        $significant = ltrim($digits, '0');
-        $point -= strlen($digits) - strlen($significant);
-        $digits = rtrim($significant, '0');
-        if ($point <= 0) {
-            $plain = '0.' . str_repeat('0', -$point) . $digits;
-        } else if ($point >= strlen($digits)) {
-            $plain = $digits . str_repeat('0', $point - strlen($digits));
-        } else {
-            $plain = substr($digits, 0, $point) . '.' . substr($digits, $point);
-        }
-        return $negative ? '-' . $plain : $plain;
     }
 
     /**
