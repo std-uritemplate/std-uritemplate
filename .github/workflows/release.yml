@@ -133,29 +133,13 @@ jobs:
         run: |
           cp ../Readme.md .
           poetry version "${GITHUB_REF_NAME}"
-      - name: Release to PyPI
+      - name: Build Python distributions
         working-directory: python
-        shell: bash
-        run: |
-          poetry install
-          poetry build
-
-          # Exchange GitHub's OIDC token for a short-lived PyPI publishing token.
-          printf -v oidc_header '%s: %s %s' Authorization Bearer "${ACTIONS_ID_TOKEN_REQUEST_TOKEN}"
-          oidc_token=$(curl --fail --silent --show-error \
-            -H "${oidc_header}" \
-            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=pypi" |
-            jq -er '.value | strings | select(length > 0)')
-          echo "::add-mask::${oidc_token}"
-
-          pypi_token=$(jq -nc --arg token "${oidc_token}" '{token: $token}' |
-            curl --fail --silent --show-error \
-              -H "Content-Type: application/json" --data-binary @- \
-              https://pypi.org/_/oidc/mint-token |
-            jq -er '.token | strings | select(length > 0)')
-          echo "::add-mask::${pypi_token}"
-
-          POETRY_PYPI_TOKEN_PYPI="${pypi_token}" poetry publish
+        run: poetry build
+      - name: Release to PyPI
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          packages-dir: python/dist/
 
   publish-csharp:
     runs-on: windows-latest # Code signing must run on a Windows agent for Authenticode signing (dll/exe)
