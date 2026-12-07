@@ -159,7 +159,20 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           name: changelog
-          path: csharp
+          path: ${{ runner.temp }}\nuget-changelog
+      - name: Set up Pandoc
+        uses: pandoc/actions/setup@86321b6dd4675f5014c611e05088e10d4939e09e # v1.1.1
+        with:
+          version: '3.14'
+      - name: Convert NuGet release notes to plain text
+        working-directory: csharp
+        shell: bash
+        # The C# pack target reads CHANGELOG.md, but NuGet does not render Markdown or HTML here.
+        run: >-
+          pandoc
+          --from=markdown-blank_before_header-smart --to=plain --wrap=none
+          --lua-filter='..\.github\scripts\nuget-release-notes.lua'
+          --output=CHANGELOG.md "${RUNNER_TEMP}\nuget-changelog\CHANGELOG.md"
       - name: Package the release
         working-directory: csharp
         shell: pwsh
