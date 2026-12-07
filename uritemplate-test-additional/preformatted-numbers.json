@@ -1,0 +1,13 @@
+{
+  "Preformatted numeric substitutions keep their spelling": {
+    "variables": {
+      "fixed": "1.00",
+      "scientific": "1E+06"
+    },
+    "testcases": [
+      ["{fixed}", "1.00"],
+      ["{?scientific}", "?scientific=1E%2B06"],
+      ["{+scientific}", "1E+06"]
+    ]
+  }
+}

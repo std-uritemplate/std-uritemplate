@@ -281,6 +281,13 @@ String expand(String template, Map<String, Object> substitutions)
 
 all the rest, should not be directly accessible.
 
+Native `float`, `double`, and `decimal` substitutions, where supported, use the
+platform's number-to-string conversion. The resulting text can differ between
+languages, for example in trailing zeros or scientific notation. If you need a
+specific representation, format the number yourself and pass the result as a
+string (for example, `"1.00"` instead of `1.0`). URI-template encoding still
+applies to the string.
+
 ## Motivation
 
 [<img alt="alt_text" src="https://imgs.xkcd.com/comics/dependency.png" />](https://xkcd.com/2347/)
