@@ -50,7 +50,11 @@ We do consider this the sweet spot for this project:
 ### Publishing
 
 Publishing should be fully automated and it will be performed anytime the repository is tagged on the `main` branch.
-Please contact the repository owners to setup the required Secrets.
+Please contact the repository owners to set up any required secrets or trusted publishers.
+
+Python releases use [PyPI Trusted Publishing](https://docs.pypi.org/trusted-publishers/adding-a-publisher/).
+Configure a GitHub Actions trusted publisher for the PyPI project `std-uritemplate` with owner `std-uritemplate`,
+repository `std-uritemplate`, and workflow `release.yml`. Leave the environment field blank.
 
 A full release of all of the implementations is performed with:
 
