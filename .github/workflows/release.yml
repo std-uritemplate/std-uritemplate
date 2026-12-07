@@ -153,11 +153,11 @@ jobs:
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 11
-      - name: Download Changelog
-        uses: actions/download-artifact@v8
-        with:
-          name: changelog
-          path: csharp
+      - name: Write NuGet release notes
+        working-directory: csharp
+        shell: pwsh
+        # NuGet renders release notes as plain text and linkifies URLs.
+        run: Set-Content -Path CHANGELOG.md -Value "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/releases/tag/$env:GITHUB_REF_NAME"
       - name: Package the release
         working-directory: csharp
         shell: pwsh
