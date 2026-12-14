@@ -3,7 +3,7 @@ module github.com/std-uritemplate/std-uritemplate/go
 go 1.20
 
 require (
-	github.com/std-uritemplate/std-uritemplate/go/v2 v2.0.13
+	github.com/std-uritemplate/std-uritemplate/go/v2 v2.1.0
 	github.com/stretchr/testify v1.12.1
 )
 
