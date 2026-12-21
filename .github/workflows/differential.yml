@@ -75,7 +75,7 @@ jobs:
         with:
           swift-version: "6.1"
       - name: Dart - Setup Dart
-        uses: dart-lang/setup-dart@v1.8.2
+        uses: dart-lang/setup-dart@v1.9.0
         with:
           sdk: "stable"
       - name: Rust - Setup Rust
