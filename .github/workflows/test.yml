@@ -132,7 +132,7 @@ jobs:
           swift-version: "6.1"
 
       # Dart setup
-      - uses: dart-lang/setup-dart@v1.8.2
+      - uses: dart-lang/setup-dart@v1.9.0
         if: matrix.language == 'dart'
         with:
           sdk: "stable"
